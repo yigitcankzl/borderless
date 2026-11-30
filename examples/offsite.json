@@ -1,0 +1,13 @@
+{
+  "name": "offsite",
+  "members": [
+    {"name": "Ayse", "passport": "TR", "home": "IST", "holds": ["US visa"]},
+    {"name": "Emre", "passport": "TR", "home": "ESB"},
+    {"name": "Priya", "passport": "IN", "home": "BLR", "holds": ["Schengen visa"]},
+    {"name": "Chidi", "passport": "NG", "home": "LOS"},
+    {"name": "Lucas", "passport": "BR", "home": "GRU"},
+    {"name": "Anna", "passport": "DE", "home": "BER"},
+    {"name": "Jonas", "passport": "DE", "home": "MUC"},
+    {"name": "Lena", "passport": "DE", "home": "HAM"}
+  ]
+}

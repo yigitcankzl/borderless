@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.env
+data/raw/
+node_modules/
+# store is committed at milestones only (22 MB); un-ignore before submission
+data/borderless.rl
