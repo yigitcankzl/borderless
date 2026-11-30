@@ -1,0 +1,16 @@
+[project]
+name = "borderless"
+version = "0.1.0"
+description = "Where can a mixed-passport team meet, and how does everyone get there legally? A Relate graph."
+requires-python = ">=3.10"
+dependencies = ["relate-db>=1.4.0"]
+
+[project.scripts]
+borderless = "borderless.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["borderless"]

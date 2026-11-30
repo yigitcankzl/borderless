@@ -46,6 +46,32 @@ def read_rules(name):
     return list(csv.DictReader(open(path))) if path.exists() else []
 
 
+def split(s):
+    return [x.strip() for x in (s or "").split(";") if x.strip()]
+
+
+def load_rules(db):
+    """Curated, cited rules. Each edge keeps its source URL and a verbatim quote."""
+    unlocks = [{**r, "passports": [] if r["passports"].strip() == "*" else split(r["passports"]),
+                "days": int(r["days"]) if r["days"].strip().isdigit() else None}
+               for r in read_rules("unlocks.csv")]
+    db.execute("""UNWIND $rows AS r MATCH (d:Country {code: r.destination})
+        MERGE (doc:Document {kind: r.document})
+        CREATE (doc)-[:UNLOCKS {passports: r.passports, access: r.access, days: r.days,
+            conditions: r.conditions, source_url: r.source_url, source_type: r.source_type,
+            quote: r.quote, checked_on: r.checked_on}]->(d)""", {"rows": unlocks})
+
+    transit = [{**r, "exempt": split(r["exempt_documents"])} for r in read_rules("transit.csv")]
+    db.execute("""UNWIND $rows AS r MATCH (pc:Country {code: r.passport}), (hub:Country {code: r.transit_country})
+        CREATE (pc)-[:TRANSIT_VISA {needs: r.needs, exempt: r.exempt, source_url: r.source_url,
+            source_type: r.source_type, quote: r.quote, checked_on: r.checked_on}]->(hub)""", {"rows": transit})
+
+    db.execute("MATCH (c:Country) SET c.no_sterile_transit = false")
+    db.execute("""UNWIND $rows AS r MATCH (c:Country {code: r.country})
+        SET c.no_sterile_transit = true, c.transit_rule = r.rule, c.transit_source = r.source_url,
+            c.transit_quote = r.quote""", {"rows": read_rules("no_sterile_transit.csv")})
+
+
 def build(store=STORE):
     if store.exists():
         os.remove(store)
@@ -81,6 +107,8 @@ def build(store=STORE):
         db.execute("""UNWIND $rows AS r MATCH (s:Airport {iata: r.src}), (d:Airport {iata: r.dst})
             CREATE (s)-[:FLIGHT {minutes: r.min, km: r.km, carriers: r.carriers}]->(d)""", {"rows": chunk})
 
+    db.execute("MATCH (a:Airport) SET a.degree = COUNT { (a)-[:FLIGHT]->() }")
+    load_rules(db)
     counts = db.execute("""MATCH (c:Country) WITH count(c) AS countries
         MATCH (a:Airport) WITH countries, count(a) AS airports
         MATCH ()-[e:ENTRY]->() WITH countries, airports, count(e) AS entry_rules
