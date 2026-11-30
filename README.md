@@ -1,0 +1,166 @@
+# Borderless
+
+Where can a team with mixed passports meet, and how does everyone get there legally?
+
+![Borderless: a refused layover at Atlanta and the legal route via Madrid](docs/screenshot-wip.png)
+
+## Use case
+
+A remote team, a conference line-up or a family has people on five passports. Picking a place to meet
+is a graph problem nobody does by hand well:
+
+- **Who can enter where** depends on the passport *and* on documents people already hold. A valid US or
+  Schengen visa opens Georgia, Mexico, Serbia, Panama and dozens more for passports that otherwise need a visa.
+- **How they get there** depends on every layover. The fastest flight from Mexico City to Marrakech goes
+  through Atlanta, and a Mexican citizen without a US visa or ESTA is refused at boarding, because the US has
+  no airside transit. A Nigerian connecting in Frankfurt needs an airport transit visa; a Turkish citizen
+  does too, because Germany adds Türkiye to its national list.
+- **What to fix**: one person's missing visa can close half the map. Which single document, for whom,
+  opens the most meeting places?
+
+Borderless answers all three, and every answer is a path through a graph whose rule edges carry the
+official source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
+agents (an MCP server), because agents asked about visas from memory get them wrong (see [Evaluation](#evaluation)).
+
+## How it uses Relate
+
+- **Mode: single file** — `data/borderless.rl` (22 MB), committed to this repo.
+- **Why this mode:** the whole world (241 countries, 4,038 airports, 59,259 flights, 39,402 passport rules,
+  863 curated rules) fits comfortably in memory, so one portable file is the natural unit: the CLI and
+  the MCP server open it in-process with no server to run, a judge can open it with `relate`, and the same
+  graph ships to the browser. In the browser, Relate's WebAssembly build rebuilds it **in memory** from
+  `web/graph.json` (read back out of the `.rl` file by `borderless/export.py`), because the WASM build
+  has no `.rl` codec.
+- **What the graph models:**
+
+```
+(:Person)-[:CITIZEN_OF]->(:Country)-[:ENTRY {access, days}]->(:Country)      passport rules
+(:Person)-[:HOLDS]->(:Document)-[:UNLOCKS {passports, access, days,
+                                 conditions, source_url, quote}]->(:Country)  third-country visa rules
+(:Country)-[:TRANSIT_VISA {exempt, source_url, quote}]->(:Country)            "this passport needs an airport
+                                                                              transit visa at that country"
+(:Country {no_sterile_transit, transit_rule, transit_source})                 US, CA, AU, MX, NZ
+(:Person)-[:LIVES_NEAR]->(:Airport)-[:IN]->(:Country)
+(:Airport)-[:FLIGHT {minutes}]->(:Airport)
+(:Team)<-[:MEMBER_OF]-(:Person)
+```
+
+Every answer is one Cypher statement (`borderless/queries.py`, shared verbatim by the CLI, the MCP server
+and the browser via `web/queries.json`):
+
+| Question | Cypher idea |
+|---|---|
+| Where can we all meet? | countries `d` where `all(p IN members WHERE <p can enter d>)`; "can enter" = own passport, an `ENTRY` edge with no-visa access, or a held `Document` with an `UNLOCKS` edge to `d` |
+| Who is blocking us? | per member, countries everyone else can enter but they cannot |
+| Which one visa would help most? | for each member × document not held, count countries only that member blocks and that document unlocks |
+| How does each person get there legally? | flight paths (direct, 1 stop, 2 stops via hubs) where no layover country has a `TRANSIT_VISA` edge from the passport unless a held document is listed as exempt, nor lacks sterile transit for someone who can't enter it; returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule |
+| Why? | the `ENTRY`/`UNLOCKS` edges that decide entry, with conditions, source and quote |
+
+## Setup and run
+
+Prerequisites: Python 3.10+. No API key, no server, no account.
+
+```bash
+git clone https://github.com/yigitcankzl/borderless && cd borderless
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e .
+
+borderless team examples/offsite.json      # load a 6-person team into the store
+borderless plan offsite                    # where to meet, everyone's legal route, best visa to get
+borderless route offsite Chidi TBS         # one person's legal routes
+borderless why offsite Priya GE            # why Priya can enter Georgia, with the source
+```
+
+First result (abridged):
+
+```
+27 countries every member can enter without applying for a visa.
+Closest for the whole team:
+  1. Tehran, Iran (THR) — 36,182 km total
+  ...
+One document that would open the most new meeting countries:
+  Chidi + Schengen visa: +16 (El Salvador, Serbia, Qatar, Panama, North Macedonia, Montenegro…)
+```
+
+**Browser demo** (Relate WASM, nothing to install):
+
+```bash
+cd web && python3 -m http.server 8000      # open http://localhost:8000
+```
+
+Pick a preset team or edit passports, home airports and held visas, press "Find where we can meet".
+"Give Chidi a Schengen visa and re-plan" shows the map change from 27 to 43 countries. Every panel has a
+"Cypher behind this answer" disclosure with the exact statement and its time in Relate.
+
+**MCP server for agents** (stdio):
+
+```json
+{ "mcpServers": { "borderless": { "command": "/path/to/borderless/.venv/bin/borderless-mcp" } } }
+```
+
+Tools: `set_team`, `where_can_we_meet`, `plan_route`, `best_visa_to_get`, `why_can_enter`, `list_documents`.
+The server instructions tell the agent to answer only from the tools and to quote each rule's source.
+
+**Inspect the store directly** with the Relate CLI (`curl -sSfL https://relatedb.ai/install.sh | bash`):
+
+```bash
+relate -d data/borderless.rl "MATCH (d:Document {kind:'US visa'})-[u:UNLOCKS]->(c) RETURN c.name, u.days, u.source_url LIMIT 5"
+relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(h) RETURN h.name, t.quote"
+```
+
+**Rebuild from sources** (optional): `./scripts/fetch_data.sh && borderless build`, then
+`python -m borderless.export` to refresh the browser files. Tests: `python tests/test_queries.py`.
+
+## Where the data lives
+
+- `data/borderless.rl` — the Relate store (single file), including the example team.
+- `rules/unlocks.csv` — 306 third-country visa rules for 40 destinations (222 from official government
+  pages, 84 from Wikipedia where the official page could not be opened), each with URL and quote.
+- `rules/transit.csv` — 557 airport-transit-visa rules: the Schengen common list (EU Visa Code Annex IV),
+  national lists of 15 Schengen states from the European Commission's consolidated table (June 2026),
+  and the UK Direct Airside Transit Visa list; all official sources.
+- `rules/no_sterile_transit.csv` — countries where connecting requires entry permission (US, CA, AU, MX, NZ).
+- `web/graph.json`, `web/queries.json` — the browser export.
+- Raw inputs (downloaded by `scripts/fetch_data.sh`): passport rules from
+  [imorte/passport-index-data](https://github.com/imorte/passport-index-data) (MIT, 2026-03) and airports
+  and scheduled routes from [Jonty/airline-route-data](https://github.com/Jonty/airline-route-data) (2026-09).
+
+## Evaluation
+
+`eval/questions.jsonl` holds 26 yes/no questions ("A Nigerian citizen holds a valid US visa and no other
+visas. Can they enter Georgia without applying for a visa?", "Can a Mexican citizen with no US visa or
+ESTA connect at ATL?"). Each answer cites the official rule it comes from (`eval/make_questions.py`).
+
+| Answerer | Correct |
+|---|---|
+| Borderless graph (`python eval/run.py graph`) | 26/26 — a sanity check: ground truth comes from the same cited rules |
+| Gemini, no tools (`python eval/run.py llm --name gemini -- agy -p {prompt} --model gemini-4-argon-high`) | _running_ |
+
+## Limitations (honest list)
+
+- Rules change. Rows were checked on 2026-11-30; North Macedonia's US/UK/Canada visa rule is temporary
+  (until 2026-12-31) and Armenia's residence-permit rule runs 2026-07-01 to 2027-07-01. Check the linked
+  source before booking.
+- Conditions are text, not logic: "multiple-entry visa", "valid 6+ months", "not a transit visa" are shown
+  to the user and the agent, but the graph treats a held "US visa" as satisfying them.
+- Schengen transit exemptions for holders of US/Canada/Japan visas are stored as unconditional; the
+  Visa Code ties some of them to the route.
+- Mexico's transit rule follows the 2023 immigration-office guidance; a 2026 consulate page contradicts it.
+- Flight times are scheduled block times plus 90 minutes per connection; routes allow at most two stops,
+  and two-stop routes only via hub airports (60+ routes).
+- Meeting places are ranked by total great-circle distance, not price or flight time.
+- `airline-route-data` has no license file; it is attributed here and used for routing only.
+
+## Built with
+
+Relate 1.4 (embedded Python binding `relate-db`, single-file store; `@relate/relate-wasm` in a Web Worker;
+Cypher 25 quantified path patterns, `CALL` subqueries, `EXISTS`/`COUNT` subqueries, `point.distance`),
+the MCP Python SDK, d3 + world-atlas for the map. Fonts: Archivo, Share Tech Mono.
+
+AI use: built with Claude Code (code, research agents that collected and quoted the rules, review).
+Every rule row was collected from a page the research agent opened, and its quote matched against the
+saved page text. All code was written during the contest period (started 2026-11-30); no earlier code.
+
+## License
+
+MIT

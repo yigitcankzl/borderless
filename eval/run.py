@@ -2,12 +2,14 @@
 
   python eval/run.py graph                       # Borderless answers straight from the Relate graph
   python eval/run.py llm -- claude -p             # any CLI that reads a prompt on stdin and prints an answer
+  python eval/run.py llm --name gemini -- agy -p {prompt} --model gemini-4-argon-high   # prompt as an argument
   python eval/run.py llm --mcp -- claude -p ...   # same, but the prompt tells the agent to use the Borderless tools
 
 Results go to eval/results-<name>.jsonl; a summary line is printed.
 """
 import argparse
 import json
+import sys
 import shutil
 import subprocess
 import tempfile
@@ -35,15 +37,21 @@ def graph_answer(db, q):
 
 
 PROMPT = """Answer the travel question with YES or NO as the first word, then one sentence of reasoning.
+{tools}
 Question: {question}"""
+NO_TOOLS = "Answer from what you know; do not use tools or web search."
 MCP_HINT = """
 Use the borderless MCP tools: call set_team with one member (name "x", passport "{passport}", home "IST",
 holds {holds}), then why_can_enter (team, "x", country) or plan_route-style reasoning with the refused-layover rules."""
 
 
 def llm_answer(cmd, q, mcp):
-    prompt = PROMPT.format(question=q["question"]) + (MCP_HINT.format(**q) if mcp else "")
-    out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=600).stdout.strip()
+    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT.format(**q) if mcp else "")
+    if "{prompt}" in cmd:  # CLIs that take the prompt as an argument (e.g. `agy -p {prompt}`)
+        argv, stdin = [prompt if c == "{prompt}" else c for c in cmd], None
+    else:
+        argv, stdin = cmd, prompt
+    out = subprocess.run(argv, input=stdin, capture_output=True, text=True, timeout=600).stdout.strip()
     first = out.split()[0].strip(".,:*").lower() if out else ""
     return (first if first in ("yes", "no") else "unclear"), out
 
@@ -53,8 +61,10 @@ def main():
     ap.add_argument("mode", choices=["graph", "llm"])
     ap.add_argument("--name", default=None)
     ap.add_argument("--mcp", action="store_true")
-    ap.add_argument("cmd", nargs=argparse.REMAINDER)
-    a = ap.parse_args()
+    argv = sys.argv[1:]
+    cut = argv.index("--") if "--" in argv else len(argv)
+    a = ap.parse_args(argv[:cut])
+    a.cmd = argv[cut + 1:]  # everything after `--` is the LLM command
     name = a.name or a.mode
     results = []
     if a.mode == "graph":
@@ -65,7 +75,7 @@ def main():
         if a.mode == "graph":
             ans, detail = graph_answer(db, q)
         else:
-            ans, detail = llm_answer([c for c in a.cmd if c != "--"], q, a.mcp)
+            ans, detail = llm_answer(a.cmd, q, a.mcp)
         results.append({"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"],
                         "detail": detail})
         print(f"{'✓' if ans == q['answer'] else '✗'} {q['id']}: {ans} (expected {q['answer']})", flush=True)
