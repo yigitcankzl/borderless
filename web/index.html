@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Borderless — where can your team meet?</title>
+<meta name="description" content="Where can a team with mixed passports meet, and how does everyone get there legally? A Relate graph running in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1 class="brand">Borderless</h1>
+  <p class="tagline">Where can a team with mixed passports meet, and how does everyone get there legally?</p>
+  <a class="repo" href="https://github.com/" id="repo-link">Source on GitHub</a>
+</header>
+
+<main class="layout">
+  <section class="team" aria-labelledby="team-h">
+    <div class="team-head">
+      <h2 id="team-h">Team</h2>
+      <select id="preset" aria-label="Load an example team"></select>
+    </div>
+    <ol id="members" class="members"></ol>
+    <button id="add" class="ghost" type="button">Add a person</button>
+    <button id="run" class="primary" type="button" disabled>Find where we can meet</button>
+    <p class="fineprint">Visa rules change. Every rule links to its source; check it before you book.
+      Data: passport rules from Passport Index (2026-03), flights from airline-route-data (2026-09), third-country and transit rules curated 2026-11-30.</p>
+  </section>
+
+  <section class="stage">
+    <div class="map-wrap">
+      <svg id="map" role="img" aria-label="World map of where the team can meet"></svg>
+      <div id="loader" class="loader" aria-live="polite">
+        <p class="loader-title">Building the graph in your browser</p>
+        <ul id="steps" class="steps"></ul>
+        <p class="loader-note">Relate compiled to WebAssembly. No server, nothing to install.</p>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw ok"></i>everyone can enter</span>
+        <span><i class="sw block"></i>one person blocks it</span>
+        <span><i class="sw refused"></i>refused layover</span>
+      </div>
+    </div>
+
+    <div class="results">
+      <article class="panel" id="p-meet">
+        <h3>Where you can meet</h3>
+        <p class="empty">Add your team and press "Find where we can meet".</p>
+      </article>
+      <article class="panel" id="p-routes">
+        <h3>How everyone gets there</h3>
+        <p class="empty">Pick a city to plan each person's route.</p>
+      </article>
+      <article class="panel" id="p-unlock">
+        <h3>One visa away</h3>
+        <p class="empty">Which single document would open the most new places for the team.</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
