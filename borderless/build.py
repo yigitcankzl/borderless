@@ -69,7 +69,9 @@ def load_rules(db):
     db.execute("MATCH (c:Country) SET c.no_sterile_transit = false")
     db.execute("""UNWIND $rows AS r MATCH (c:Country {code: r.country})
         SET c.no_sterile_transit = true, c.transit_rule = r.rule, c.transit_source = r.source_url,
-            c.transit_quote = r.quote""", {"rows": read_rules("no_sterile_transit.csv")})
+            c.transit_quote = r.quote""",
+               {"rows": list({r["country"]: r for r in reversed(read_rules("no_sterile_transit.csv"))}.values())})
+    # ^ one rule per country: the first row in the file wins
 
 
 def build(store=STORE):

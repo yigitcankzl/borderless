@@ -26,14 +26,14 @@ def plan(db, team_name, top):
     members = [r["name"] for r in db.execute(
         "MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name", {"t": team_name})]
     for m in members:
-        pair = Q.route_pair(db, m, dest["airport"])
+        pair = Q.route_pair(db, team_name, m, dest["airport"])
         r, fastest = pair["legal"], pair["fastest"]
         if not r:
             print(f"  {m}: no legal route with up to 2 stops")
             continue
         print(f"  {m}: {' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
         if fastest and fastest["airports"] != r["airports"]:
-            for b in Q.blocked_layovers(db, m, fastest["airports"][1:-1]):
+            for b in Q.blocked_layovers(db, team_name, m, fastest["airports"][1:-1]):
                 print(f"      avoided {b['iata']} ({b['country']}): {b['reason']} — {b['source']}")
     print("\nOne document that would open the most new meeting countries:")
     for u in Q.unlock(db, team_name, 3):
@@ -48,8 +48,8 @@ def main(argv=None):
     t = sub.add_parser("team", help="load a team JSON file into the store"); t.add_argument("file")
     for name in ("meet", "blockers", "unlock", "plan"):
         s = sub.add_parser(name); s.add_argument("team"); s.add_argument("--top", type=int, default=10)
-    r = sub.add_parser("route"); r.add_argument("person"); r.add_argument("airport")
-    w = sub.add_parser("why"); w.add_argument("person"); w.add_argument("country")
+    r = sub.add_parser("route"); r.add_argument("team"); r.add_argument("person"); r.add_argument("airport")
+    w = sub.add_parser("why"); w.add_argument("team"); w.add_argument("person"); w.add_argument("country")
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
@@ -70,10 +70,10 @@ def main(argv=None):
         for u in Q.unlock(db, a.team, a.top):
             print(f"{u['member']} + {u['document']}: +{len(u['adds'])} — {', '.join(u['adds'])}")
     elif a.cmd == "route":
-        for r in Q.route(db, a.person, a.airport.upper()):
+        for r in Q.route(db, a.team, a.person, a.airport.upper()):
             print(f"{' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
     elif a.cmd == "why":
-        print(json.dumps(Q.why(db, a.person, a.country.upper()), indent=2, ensure_ascii=False))
+        print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
     elif a.cmd == "plan":
         plan(db, a.team, a.top)
     db.close()

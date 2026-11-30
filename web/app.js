@@ -8,10 +8,17 @@ const DOCS = ["US visa", "US green card", "Schengen visa", "Schengen residence p
 const PRESETS = {
   "Remote dev team offsite": [
     { name: "Ayse", passport: "TR", home: "IST", holds: ["US visa"] },
-    { name: "Emre", passport: "TR", home: "ESB", holds: [] },
+    { name: "Emre", passport: "TR", home: "ESB", holds: ["Schengen visa"] },
     { name: "Priya", passport: "IN", home: "BLR", holds: ["Schengen visa"] },
     { name: "Chidi", passport: "NG", home: "LOS", holds: [] },
     { name: "Lucas", passport: "BR", home: "GRU", holds: [] },
+    { name: "Anna", passport: "DE", home: "BER", holds: [] },
+  ],
+  "Atlantic team retreat": [
+    { name: "Ayse", passport: "TR", home: "IST", holds: ["US visa"] },
+    { name: "Kofi", passport: "GH", home: "ACC", holds: [] },
+    { name: "Maria", passport: "CO", home: "BOG", holds: [] },
+    { name: "Juan", passport: "MX", home: "MEX", holds: [] },
     { name: "Anna", passport: "DE", home: "BER", holds: [] },
   ],
   "Conference speakers": [
@@ -54,6 +61,7 @@ let team = structuredClone(PRESETS["Remote dev team offsite"]);
 let countries = [], countryName = {}, iso = null, world = null;
 let meetSet = new Set(), blockSet = new Set(), cities = [], picked = null;
 let homesData = [], arcsData = [], refusedData = [];
+let lastMeetCount = null;
 
 // ---------- loader ----------
 const STEP_LABEL = { countries: "Countries", entries: "Entry rules", airports: "Airports", flights: "Flights",
@@ -214,18 +222,27 @@ async function run() {
     const worst = block.rows[0];
     $("#p-meet").innerHTML = `<h3>Where you can meet</h3>
       ${missing.length ? `<p class="error">Unknown home airport for ${missing.map((m) => esc(m.name)).join(", ")}. Use a 3-letter IATA code.</p>` : ""}
-      <p class="summary"><strong>${meetSet.size}</strong> countries let every one of you in without applying for a visa.
+      <p class="summary"><strong>${meetSet.size}</strong> countries let every one of you in without applying for a visa${
+        lastMeetCount !== null && lastMeetCount !== meetSet.size ? ` (was ${lastMeetCount})` : ""}.
       ${worst && worst.blocked.length ? `${esc(worst.member)}'s passport closes ${worst.blocked.length} more that everyone else could enter.` : ""}</p>
       <ol class="cities">${cities.map((c, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">
         <span>${esc(c.city)}, ${esc(c.country)}</span><span class="km">${c.total_km.toLocaleString()} km</span></button></li>`).join("")}</ol>
       ${cypherBox([ranked, all, block])}`;
     $("#p-meet").querySelectorAll(".cities button").forEach((b) => (b.onclick = () => pickCity(cities[+b.dataset.i])));
+    lastMeetCount = meetSet.size;
 
     $("#p-unlock").innerHTML = `<h3>One visa away</h3>${unl.rows.length ? unl.rows.map((u) => `<div class="unlock">
         <strong>${esc(u.member)} + ${esc(u.document)}</strong> opens ${u.adds.length} more
-        <div class="adds">${u.adds.slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div></div>`).join("")
+        <div class="adds">${u.adds.slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div>
+        <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.document)}">Give ${esc(u.member)} a ${esc(u.document)} and re-plan</button></div>`).join("")
       : `<p class="empty">No single document in the rule set adds a new meeting country for this team.</p>`}
       ${cypherBox([unl])}`;
+    $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => {
+      const m = team.find((x) => x.name === b.dataset.member);
+      if (m && !m.holds.includes(b.dataset.doc)) m.holds.push(b.dataset.doc);
+      renderTeam();
+      run();
+    }));
     if (cities[0]) pickCity(cities[0]);
   } catch (e) {
     $("#p-meet").innerHTML = `<h3>Where you can meet</h3><p class="error">${esc(e.message)}</p>`;
@@ -249,7 +266,7 @@ async function pickCity(c) {
     { team: "web" })).rows.map((r) => r.name);
   for (const name of names) {
     if (picked !== c) return; // user picked another city meanwhile
-    const pair = await named("route_pair", { person: name, dest: c.airport });
+    const pair = await named("route_pair", { team: "web", person: name, dest: c.airport });
     results.push(pair);
     const div = document.createElement("div");
     div.className = "route";
@@ -261,7 +278,7 @@ async function pickCity(c) {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="legs">${L.airports.join(" › ")}</span>
         <span class="time">${hm(L.minutes)}</span>`;
       if (F && F.airports.join() !== L.airports.join()) {
-        const why = await named("blocked_layovers", { person: name, airports: F.airports.slice(1, -1) });
+        const why = await named("blocked_layovers", { team: "web", person: name, airports: F.airports.slice(1, -1) });
         results.push(why);
         drawArc(F.coords, true);
         why.rows.forEach((b) => {
@@ -280,7 +297,7 @@ async function pickCity(c) {
 
 // ---------- boot ----------
 $("#preset").innerHTML = Object.keys(PRESETS).map((k) => `<option>${k}</option>`).join("");
-$("#preset").onchange = (e) => { team = structuredClone(PRESETS[e.target.value]); renderTeam(); };
+$("#preset").onchange = (e) => { team = structuredClone(PRESETS[e.target.value]); lastMeetCount = null; renderTeam(); };
 $("#add").onclick = () => { team.push({ name: "", passport: "TR", home: "", holds: [] }); renderTeam(); };
 $("#run").onclick = run;
 addEventListener("resize", () => {

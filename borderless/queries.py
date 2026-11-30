@@ -73,7 +73,7 @@ ORDER BY size(adds) DESC LIMIT $limit""",
     # Fastest flight paths: direct, one stop, or two stops via hubs (>= 60 routes). With $legal, a
     # layover country is refused if the passport needs a transit visa there (TRANSIT_VISA edge, unless
     # a held document is listed as exempt) or if it has no sterile transit and the person can't enter.
-    "route": f"""MATCH (p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
+    "route": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
 MATCH (p)-[:CITIZEN_OF]->(pc:Country)
 CALL (a, b) {{
   MATCH path = (a)-[:FLIGHT]->(b) RETURN path
@@ -95,7 +95,7 @@ ORDER BY minutes LIMIT $k""",
 
     # Both answers in one enumeration: the fastest path overall and the fastest legal one.
     # If they differ, the fastest one has a layover this person would be refused at.
-    "route_pair": f"""MATCH (p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
+    "route_pair": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
 MATCH (p)-[:CITIZEN_OF]->(pc:Country)
 CALL (a, b) {{
   MATCH path = (a)-[:FLIGHT]->(b) RETURN path
@@ -118,17 +118,17 @@ WITH collect({{airports: [n IN nodes(path) | n.iata], coords: [n IN nodes(path) 
 RETURN head(paths) AS fastest, head([x IN paths WHERE x.legal]) AS legal""",
 
     # Why a layover is refused for this person: the rule edge and its source.
-    "blocked_layovers": f"""MATCH (p:Person {{name: $person}})-[:CITIZEN_OF]->(pc:Country)
+    "blocked_layovers": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})-[:CITIZEN_OF]->(pc:Country)
 UNWIND $airports AS iata MATCH (:Airport {{iata: iata}})-[:IN]->(hub:Country)
 OPTIONAL MATCH (pc)-[t:TRANSIT_VISA]->(hub)
   WHERE NOT any(k IN t.exempt WHERE EXISTS {{ (p)-[:HOLDS]->(:Document {{kind: k}}) }})
 WITH p, iata, hub, t WHERE t IS NOT NULL OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
-RETURN iata, hub.name AS country,
+RETURN DISTINCT iata, hub.name AS country,
        CASE WHEN t IS NOT NULL THEN 'airport transit visa required' ELSE hub.transit_rule END AS reason,
        coalesce(t.source_url, hub.transit_source) AS source, coalesce(t.quote, hub.transit_quote) AS quote""",
 
     # How (or whether) a person may enter a country, with the rule edges that decide it.
-    "why": """MATCH (p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})
+    "why": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})
 OPTIONAL MATCH (pc)-[e:ENTRY]->(d)
 OPTIONAL MATCH (p)-[:HOLDS]->(doc:Document)-[u:UNLOCKS]->(d)
   WHERE size(u.passports) = 0 OR pc.code IN u.passports
@@ -166,17 +166,17 @@ def unlock(db, team, limit=5):
     return run(db, "unlock", team=team, limit=limit)
 
 
-def route(db, person, dest_iata, k=5, legal=True):
-    return run(db, "route", person=person, dest=dest_iata, k=k, legal=legal)
+def route(db, team, person, dest_iata, k=5, legal=True):
+    return run(db, "route", team=team, person=person, dest=dest_iata, k=k, legal=legal)
 
 
-def blocked_layovers(db, person, airports):
-    return run(db, "blocked_layovers", person=person, airports=airports)
+def blocked_layovers(db, team, person, airports):
+    return run(db, "blocked_layovers", team=team, person=person, airports=airports)
 
 
-def why(db, person, country_code):
-    return run(db, "why", person=person, dest=country_code)[0]
+def why(db, team, person, country_code):
+    return run(db, "why", team=team, person=person, dest=country_code)[0]
 
 
-def route_pair(db, person, dest_iata):
-    return run(db, "route_pair", person=person, dest=dest_iata)[0]
+def route_pair(db, team, person, dest_iata):
+    return run(db, "route_pair", team=team, person=person, dest=dest_iata)[0]

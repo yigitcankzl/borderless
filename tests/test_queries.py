@@ -64,24 +64,31 @@ def test_unlock_does_not_reuse_the_candidate_rule_for_others():
 
 def test_route_avoids_transit_visa_and_no_sterile_transit():
     db = world()
-    assert Q.route(db, "Ann", "MMM")[0]["airports"] == ["AAA", "HHH", "MMM"]
+    assert Q.route(db, "t", "Ann", "MMM")[0]["airports"] == ["AAA", "HHH", "MMM"]
     # Bob: HHH needs an airport transit visa, UUU has no sterile transit and Bob can't enter Ustates
-    assert Q.route(db, "Bob", "MMM") == []
-    assert Q.route(db, "Bob", "MMM", legal=False)[0]["airports"] == ["BBB", "HHH", "MMM"]
-    assert Q.blocked_layovers(db, "Bob", ["HHH"])[0]["source"] == "https://hh.gov"
+    assert Q.route(db, "t", "Bob", "MMM") == []
+    assert Q.route(db, "t", "Bob", "MMM", legal=False)[0]["airports"] == ["BBB", "HHH", "MMM"]
+    assert Q.blocked_layovers(db, "t", "Bob", ["HHH"])[0]["source"] == "https://hh.gov"
     # a held US visa exempts him from Hubland's transit visa
-    assert Q.route(world(["US visa"]), "Bob", "MMM")[0]["airports"] == ["BBB", "HHH", "MMM"]
+    assert Q.route(world(["US visa"]), "t", "Bob", "MMM")[0]["airports"] == ["BBB", "HHH", "MMM"]
 
 
 def test_route_pair_flags_the_trap():
-    pair = Q.route_pair(world(), "Bob", "MMM")
+    pair = Q.route_pair(world(), "t", "Bob", "MMM")
     assert pair["fastest"]["airports"] == ["BBB", "HHH", "MMM"] and not pair["fastest"]["legal"]
     assert pair["legal"] is None
-    assert Q.route_pair(world(["US visa"]), "Bob", "MMM")["legal"]["airports"] == ["BBB", "HHH", "MMM"]
+    assert Q.route_pair(world(["US visa"]), "t", "Bob", "MMM")["legal"]["airports"] == ["BBB", "HHH", "MMM"]
+
+
+def test_same_name_in_two_teams_stays_separate():
+    db = world()
+    Q.load_team(db, {"name": "other", "members": [{"name": "Bob", "passport": "AA", "home": "AAA"}]})
+    assert Q.route(db, "other", "Bob", "MMM")[0]["airports"] == ["AAA", "HHH", "MMM"]
+    assert Q.route(db, "t", "Bob", "MMM") == []
 
 
 def test_why_cites_the_rule():
-    w = Q.why(world(["US visa"]), "Bob", "MM")
+    w = Q.why(world(["US visa"]), "t", "Bob", "MM")
     assert w["passport_rule"] == "required" and w["unlocks"][0]["source"] == "https://mm.gov"
 
 

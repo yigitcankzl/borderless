@@ -153,3 +153,8 @@ details.cypher pre {
 .error { color: var(--refused); }
 
 @media (prefers-reduced-motion: reduce) { .loader { transition: none; } }
+
+button.try {
+  margin-top: 6px; font: 600 13px var(--sans); color: var(--ok); background: #fff;
+  border: 1px solid var(--ok); border-radius: 4px; padding: 4px 8px; cursor: pointer;
+}
