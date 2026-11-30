@@ -1,0 +1,79 @@
+"""Score answers to eval/questions.jsonl.
+
+  python eval/run.py graph                       # Borderless answers straight from the Relate graph
+  python eval/run.py llm -- claude -p             # any CLI that reads a prompt on stdin and prints an answer
+  python eval/run.py llm --mcp -- claude -p ...   # same, but the prompt tells the agent to use the Borderless tools
+
+Results go to eval/results-<name>.jsonl; a summary line is printed.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import relate
+
+from borderless import queries as Q
+from borderless.build import STORE
+
+ROOT = Path(__file__).resolve().parent.parent
+QUESTIONS = [json.loads(line) for line in open(ROOT / "eval/questions.jsonl")]
+HOME = "IST"  # any home airport; entry/transit answers do not depend on it
+
+
+def graph_answer(db, q):
+    Q.load_team(db, {"name": "eval", "members": [{"name": "x", "passport": q["passport"], "home": HOME,
+                                                  "holds": q["holds"]}]})
+    if q["kind"] == "enter":
+        w = Q.why(db, "eval", "x", q["country"])
+        ok = w["citizen"] or w["passport_rule"] in Q.OK or bool(w["unlocks"])
+        return ("yes" if ok else "no"), w
+    refused = Q.blocked_layovers(db, "eval", "x", [q["airport"]])
+    return ("no" if refused else "yes"), refused
+
+
+PROMPT = """Answer the travel question with YES or NO as the first word, then one sentence of reasoning.
+Question: {question}"""
+MCP_HINT = """
+Use the borderless MCP tools: call set_team with one member (name "x", passport "{passport}", home "IST",
+holds {holds}), then why_can_enter (team, "x", country) or plan_route-style reasoning with the refused-layover rules."""
+
+
+def llm_answer(cmd, q, mcp):
+    prompt = PROMPT.format(question=q["question"]) + (MCP_HINT.format(**q) if mcp else "")
+    out = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=600).stdout.strip()
+    first = out.split()[0].strip(".,:*").lower() if out else ""
+    return (first if first in ("yes", "no") else "unclear"), out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("mode", choices=["graph", "llm"])
+    ap.add_argument("--name", default=None)
+    ap.add_argument("--mcp", action="store_true")
+    ap.add_argument("cmd", nargs=argparse.REMAINDER)
+    a = ap.parse_args()
+    name = a.name or a.mode
+    results = []
+    if a.mode == "graph":
+        tmp = Path(tempfile.mkdtemp()) / "eval.rl"  # never write eval teams into the committed store
+        shutil.copy(STORE, tmp)
+        db = relate.connect(str(tmp))
+    for q in QUESTIONS:
+        if a.mode == "graph":
+            ans, detail = graph_answer(db, q)
+        else:
+            ans, detail = llm_answer([c for c in a.cmd if c != "--"], q, a.mcp)
+        results.append({"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"],
+                        "detail": detail})
+        print(f"{'✓' if ans == q['answer'] else '✗'} {q['id']}: {ans} (expected {q['answer']})", flush=True)
+    (ROOT / f"eval/results-{name}.jsonl").write_text(
+        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in results))
+    right = sum(r["correct"] for r in results)
+    print(f"{name}: {right}/{len(results)} correct")
+
+
+if __name__ == "__main__":
+    main()
