@@ -5,3 +5,4 @@ data/raw/
 node_modules/
 data/work.rl
 *.egg-info/
+eval/.*.log

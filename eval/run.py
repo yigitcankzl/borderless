@@ -4,6 +4,7 @@
   python eval/run.py llm -- claude -p             # any CLI that reads a prompt on stdin and prints an answer
   python eval/run.py llm --name gemini -- agy -p {prompt} --model gemini-4-argon-high   # prompt as an argument
   python eval/run.py llm --mcp -- claude -p ...   # same, but the prompt tells the agent to use the Borderless tools
+  python eval/run.py llm --jobs 4 ...             # ask 4 questions at a time (LLM modes only)
 
 Results go to eval/results-<name>.jsonl; a summary line is printed.
 """
@@ -13,6 +14,8 @@ import sys
 import shutil
 import subprocess
 import tempfile
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import relate
@@ -46,12 +49,13 @@ PROMPT = """Answer the travel question with YES or NO as the first word, then on
 Question: {question}"""
 NO_TOOLS = "Answer from what you know; do not use tools or web search."
 MCP_HINT = """
-Use the borderless MCP tools instead of memory: describe the people with set_team (home airport "IST" is fine),
-then use why_can_enter, where_can_we_meet or plan_route (a refused layover means the connection is not allowed)."""
+Use the borderless MCP tools instead of memory: describe the people with set_team, using the team name "{team}"
+(home airport "IST" is fine), then use why_can_enter, where_can_we_meet or plan_route (a refused layover means the
+connection is not allowed)."""
 
 
 def llm_answer(cmd, q, mcp):
-    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT if mcp else "")
+    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT.format(team=q["id"]) if mcp else "")
     if "{prompt}" in cmd:  # CLIs that take the prompt as an argument (e.g. `agy -p {prompt}`)
         argv, stdin = [prompt if c == "{prompt}" else c for c in cmd], None
     else:
@@ -68,6 +72,7 @@ def main():
     ap.add_argument("--questions", default="eval/questions.jsonl")
     ap.add_argument("--mcp", action="store_true")
     ap.add_argument("--resume", action="store_true", help="skip questions already in the results file")
+    ap.add_argument("--jobs", type=int, default=1, help="questions in flight at once (llm mode)")
     argv = sys.argv[1:]
     cut = argv.index("--") if "--" in argv else len(argv)
     a = ap.parse_args(argv[:cut])
@@ -83,18 +88,30 @@ def main():
         tmp = Path(tempfile.mkdtemp()) / "eval.rl"  # never write eval teams into the committed store
         shutil.copy(STORE, tmp)
         db = relate.connect(str(tmp))
-    for q in QUESTIONS:
-        if q["id"] in done:
-            continue
+    lock = threading.Lock()
+
+    def one(q):
         if a.mode == "graph":
             ans, detail = graph_answer(db, q)
         else:
-            ans, detail = llm_answer(a.cmd, q, a.mcp)
+            try:
+                ans, detail = llm_answer(a.cmd, q, a.mcp)
+            except subprocess.TimeoutExpired:
+                ans, detail = "unclear", "timeout"
         r = {"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"], "detail": detail}
-        results.append(r)
-        with open(out, "a") as f:  # one line per answer, so an interrupted run can --resume
-            f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
-        print(f"{'✓' if ans == q['answer'] else '✗'} {q['id']}: {ans} (expected {q['answer']})", flush=True)
+        with lock:
+            results.append(r)
+            with open(out, "a") as f:  # one line per answer, so an interrupted run can --resume
+                f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
+            print(f"{'✓' if ans == q['answer'] else '✗'} {q['id']}: {ans} (expected {q['answer']})", flush=True)
+
+    todo = [q for q in QUESTIONS if q["id"] not in done]
+    if a.mode == "graph" or a.jobs == 1:  # the graph connection is thread-affine: stay on this thread
+        for q in todo:
+            one(q)
+    else:
+        with ThreadPoolExecutor(a.jobs) as ex:
+            list(ex.map(one, todo))
     right = sum(r["correct"] for r in results)
     print(f"{name}: {right}/{len(results)} correct")
 

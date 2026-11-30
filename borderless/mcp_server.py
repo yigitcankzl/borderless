@@ -1,17 +1,24 @@
 """Borderless MCP server: lets an AI agent plan a mixed-passport meetup on the Relate graph instead of
 guessing visa rules. Every tool answers from the graph and returns the source of each rule it used.
 
-Run: `borderless-mcp` (stdio). Store: $BORDERLESS_STORE or a working copy of data/borderless.rl.
+Run: `borderless-mcp` (stdio). Store: $BORDERLESS_STORE or a working copy of data/borderless.rl;
+BORDERLESS_STORE=private gives each server process its own throwaway copy (parallel agents in the eval).
+BORDERLESS_LOG=<file> appends one JSON line per tool call (the eval uses it to show the agent used the tools).
 """
 import asyncio
+import json
 import os
+import shutil
+import tempfile
+import time
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
 import relate
 from mcp.server.mcpserver import MCPServer
 
 from . import queries as Q
-from .build import working_store
+from .build import STORE, working_store
 
 DOCUMENTS = ["US visa", "US green card", "Schengen visa", "Schengen residence permit", "UK visa",
              "UK residence permit", "Canada visa", "Canada PR", "Japan visa", "Australia visa", "Ireland visa",
@@ -33,7 +40,11 @@ _db = None
 def db():
     global _db
     if _db is None:
-        _db = relate.connect(os.environ.get("BORDERLESS_STORE") or str(working_store()))
+        store = os.environ.get("BORDERLESS_STORE")
+        if store == "private":
+            store = Path(tempfile.mkdtemp()) / "borderless.rl"
+            shutil.copy(STORE, store)
+        _db = relate.connect(str(store or working_store()))
     return _db
 
 
@@ -44,6 +55,10 @@ def _close():
 
 
 async def on_db(fn, *args):
+    if os.environ.get("BORDERLESS_LOG"):
+        with open(os.environ["BORDERLESS_LOG"], "a") as f:
+            f.write(json.dumps({"ts": time.time(), "pid": os.getpid(), "tool": fn.__name__.lstrip("_"),
+                                "args": args}, default=str) + "\n")
     return await asyncio.get_running_loop().run_in_executor(_pool, fn, *args)
 
 
