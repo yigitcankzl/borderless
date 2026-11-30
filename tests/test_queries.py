@@ -42,6 +42,26 @@ def test_unlock_suggests_the_document():
     assert (top["member"], top["document"], top["adds"]) == ("Bob", "US visa", ["Meetland"])
 
 
+def test_unlock_counts_members_who_enter_by_document():
+    # Cara (AA) needs a visa for Ustates? no: add a rule so Ustates opens to US-visa holders of any passport,
+    # Bob holds one, Ann does not: Ann's missing US visa is the only thing closing Ustates.
+    db = world(["US visa"])
+    db.execute("""MATCH (doc:Document {kind:'US visa'}), (u:Country {code:'US'})
+                  CREATE (doc)-[:UNLOCKS {passports: [], access:'free'}]->(u)""")
+    top = Q.unlock(db, "t")[0]
+    assert top["member"] == "Ann" and "Ustates" in top["adds"]
+
+
+def test_unlock_does_not_reuse_the_candidate_rule_for_others():
+    # Bob enters Meetland via his US visa; a candidate UK-visa rule for Ann must still see Bob as able to go.
+    db = world(["US visa"])
+    db.execute("""MATCH (m:Country {code:'MM'}), (a:Country {code:'AA'}), (u:Country {code:'US'})
+                  MATCH (a)-[e:ENTRY]->(m) DELETE e
+                  WITH m, u CREATE (:Document {kind:'UK visa'})-[:UNLOCKS {passports: [], access:'free'}]->(m)""")
+    found = {(r["member"], r["document"]): r["adds"] for r in Q.unlock(db, "t")}
+    assert found[("Ann", "UK visa")] == ["Meetland"] and found[("Ann", "US visa")] == ["Meetland"]
+
+
 def test_route_avoids_transit_visa_and_no_sterile_transit():
     db = world()
     assert Q.route(db, "Ann", "MMM")[0]["airports"] == ["AAA", "HHH", "MMM"]

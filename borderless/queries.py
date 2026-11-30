@@ -7,12 +7,13 @@ run exactly the same statements.
 OK = ["free", "voa", "eta"]  # no visa application needed before travel
 
 # Person `p` may enter country `d`: own passport, a passport rule, or a document they hold unlocks it.
-# Inlined as a fragment because Cypher has no user-defined functions.
+# Inlined as a fragment because Cypher has no user-defined functions. The inner citizenship variable is
+# named after the person ({p}_pc, {p}_e, {p}_u) so they never capture outer variables.
 _CAN_ENTER = """(
   EXISTS {{ ({p})-[:CITIZEN_OF]->({d}) }}
-  OR EXISTS {{ ({p})-[:CITIZEN_OF]->(:Country)-[e:ENTRY]->({d}) WHERE e.access IN $ok }}
-  OR EXISTS {{ ({p})-[:CITIZEN_OF]->(pc:Country), ({p})-[:HOLDS]->(:Document)-[u:UNLOCKS]->({d})
-              WHERE size(u.passports) = 0 OR pc.code IN u.passports }}
+  OR EXISTS {{ ({p})-[:CITIZEN_OF]->(:Country)-[{p}_e:ENTRY]->({d}) WHERE {p}_e.access IN $ok }}
+  OR EXISTS {{ ({p})-[:CITIZEN_OF]->({p}_pc:Country), ({p})-[:HOLDS]->(:Document)-[{p}_u:UNLOCKS]->({d})
+              WHERE size({p}_u.passports) = 0 OR {p}_pc.code IN {p}_u.passports }}
 )"""
 
 
