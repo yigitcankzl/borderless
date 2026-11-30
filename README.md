@@ -2,7 +2,7 @@
 
 Where can a team with mixed passports meet, and how does everyone get there legally?
 
-![Borderless: a refused layover at Atlanta and the legal route via Madrid](docs/screenshot-wip.png)
+![Borderless: a refused layover at Atlanta and the legal route via Madrid](docs/screenshot.png)
 
 ## Use case
 
