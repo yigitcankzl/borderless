@@ -158,3 +158,5 @@ button.try {
   margin-top: 6px; font: 600 13px var(--sans); color: var(--ok); background: #fff;
   border: 1px solid var(--ok); border-radius: 4px; padding: 4px 8px; cursor: pointer;
 }
+.route .entry { font-size: 13px; color: var(--ok); margin-top: 2px; }
+.route .entry a { color: var(--ok); }

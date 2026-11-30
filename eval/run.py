@@ -61,26 +61,33 @@ def main():
     ap.add_argument("mode", choices=["graph", "llm"])
     ap.add_argument("--name", default=None)
     ap.add_argument("--mcp", action="store_true")
+    ap.add_argument("--resume", action="store_true", help="skip questions already in the results file")
     argv = sys.argv[1:]
     cut = argv.index("--") if "--" in argv else len(argv)
     a = ap.parse_args(argv[:cut])
     a.cmd = argv[cut + 1:]  # everything after `--` is the LLM command
     name = a.name or a.mode
-    results = []
+    out = ROOT / f"eval/results-{name}.jsonl"
+    results = [json.loads(line) for line in open(out)] if a.resume and out.exists() else []
+    done = {r["id"] for r in results}
+    if not a.resume:
+        out.write_text("")
     if a.mode == "graph":
         tmp = Path(tempfile.mkdtemp()) / "eval.rl"  # never write eval teams into the committed store
         shutil.copy(STORE, tmp)
         db = relate.connect(str(tmp))
     for q in QUESTIONS:
+        if q["id"] in done:
+            continue
         if a.mode == "graph":
             ans, detail = graph_answer(db, q)
         else:
             ans, detail = llm_answer(a.cmd, q, a.mcp)
-        results.append({"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"],
-                        "detail": detail})
+        r = {"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"], "detail": detail}
+        results.append(r)
+        with open(out, "a") as f:  # one line per answer, so an interrupted run can --resume
+            f.write(json.dumps(r, ensure_ascii=False, default=str) + "\n")
         print(f"{'✓' if ans == q['answer'] else '✗'} {q['id']}: {ans} (expected {q['answer']})", flush=True)
-    (ROOT / f"eval/results-{name}.jsonl").write_text(
-        "".join(json.dumps(r, ensure_ascii=False, default=str) + "\n" for r in results))
     right = sum(r["correct"] for r in results)
     print(f"{name}: {right}/{len(results)} correct")
 

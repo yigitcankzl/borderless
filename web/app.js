@@ -267,16 +267,22 @@ async function pickCity(c) {
   for (const name of names) {
     if (picked !== c) return; // user picked another city meanwhile
     const pair = await named("route_pair", { team: "web", person: name, dest: c.airport });
-    results.push(pair);
+    const entry = await named("why", { team: "web", person: name, dest: c.code });
+    results.push(pair, entry);
     const div = document.createElement("div");
     div.className = "route";
     const { legal: L, fastest: F } = pair.rows[0] || {};
+    const w = entry.rows[0];
+    const how = !w ? "" : w.citizen ? "citizen" : w.unlocks.length
+      ? `enters with a ${esc(w.unlocks[0].document)}${w.unlocks[0].days ? `, ${w.unlocks[0].days} days` : ""}
+         · <a href="${esc(w.unlocks[0].source)}" target="_blank" rel="noopener" title="${esc(w.unlocks[0].quote)}">source</a>`
+      : `${esc(w.passport)} passport: ${({ free: "visa-free", voa: "visa on arrival", eta: "online authorisation" })[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} days` : ""}`;
     if (!L) {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="error">no legal route with up to two stops</span>`;
     } else {
       drawArc(L.coords, false);
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="legs">${L.airports.join(" › ")}</span>
-        <span class="time">${hm(L.minutes)}</span>`;
+        <span class="time">${hm(L.minutes)}</span><div class="entry">${how}</div>`;
       if (F && F.airports.join() !== L.airports.join()) {
         const why = await named("blocked_layovers", { team: "web", person: name, airports: F.airports.slice(1, -1) });
         results.push(why);
