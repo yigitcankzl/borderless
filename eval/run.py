@@ -21,11 +21,16 @@ from borderless import queries as Q
 from borderless.build import STORE
 
 ROOT = Path(__file__).resolve().parent.parent
-QUESTIONS = [json.loads(line) for line in open(ROOT / "eval/questions.jsonl")]
+QUESTIONS = []  # loaded in main() from --questions
 HOME = "IST"  # any home airport; entry/transit answers do not depend on it
 
 
 def graph_answer(db, q):
+    if q["kind"] == "team":
+        Q.load_team(db, {"name": "eval", "members": [{"name": f"m{i}", "passport": m["passport"], "home": HOME,
+                                                      "holds": m["holds"]} for i, m in enumerate(q["members"])]})
+        ok = q["country"] in {r["code"] for r in Q.meet(db, "eval")}
+        return ("yes" if ok else "no"), Q.blockers(db, "eval")
     Q.load_team(db, {"name": "eval", "members": [{"name": "x", "passport": q["passport"], "home": HOME,
                                                   "holds": q["holds"]}]})
     if q["kind"] == "enter":
@@ -41,12 +46,12 @@ PROMPT = """Answer the travel question with YES or NO as the first word, then on
 Question: {question}"""
 NO_TOOLS = "Answer from what you know; do not use tools or web search."
 MCP_HINT = """
-Use the borderless MCP tools: call set_team with one member (name "x", passport "{passport}", home "IST",
-holds {holds}), then why_can_enter (team, "x", country) or plan_route-style reasoning with the refused-layover rules."""
+Use the borderless MCP tools instead of memory: describe the people with set_team (home airport "IST" is fine),
+then use why_can_enter, where_can_we_meet or plan_route (a refused layover means the connection is not allowed)."""
 
 
 def llm_answer(cmd, q, mcp):
-    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT.format(**q) if mcp else "")
+    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT if mcp else "")
     if "{prompt}" in cmd:  # CLIs that take the prompt as an argument (e.g. `agy -p {prompt}`)
         argv, stdin = [prompt if c == "{prompt}" else c for c in cmd], None
     else:
@@ -60,12 +65,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("mode", choices=["graph", "llm"])
     ap.add_argument("--name", default=None)
+    ap.add_argument("--questions", default="eval/questions.jsonl")
     ap.add_argument("--mcp", action="store_true")
     ap.add_argument("--resume", action="store_true", help="skip questions already in the results file")
     argv = sys.argv[1:]
     cut = argv.index("--") if "--" in argv else len(argv)
     a = ap.parse_args(argv[:cut])
     a.cmd = argv[cut + 1:]  # everything after `--` is the LLM command
+    QUESTIONS.extend(json.loads(line) for line in open(ROOT / a.questions))
     name = a.name or a.mode
     out = ROOT / f"eval/results-{name}.jsonl"
     results = [json.loads(line) for line in open(out)] if a.resume and out.exists() else []
