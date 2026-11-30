@@ -147,6 +147,33 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
   [imorte/passport-index-data](https://github.com/imorte/passport-index-data) (MIT, 2026-03) and airports
   and scheduled routes from [Jonty/airline-route-data](https://github.com/Jonty/airline-route-data) (2026-09).
 
+## By the numbers: how often is the fastest flight a trap?
+
+`python scripts/stats.py` asks the graph, for 12 passports: fly from the country's busiest airport to the busiest
+airport of every country the passport can enter without a visa application. For each trip, `route_pair` (the same
+query the planner uses) returns the fastest itinerary with up to two stops and the fastest legal one. A trip is a
+trap when the fastest itinerary has a layover that refuses that passport. Output: `web/stats.json`, charted on the
+web page.
+
+| Passport | Fastest itinerary refused | Share | Of those, no legal route within two stops |
+|---|---|---|---|
+| Pakistan (from ISB) | 8 of 27 | 30% | 5 |
+| Ghana (from ACC) | 15 of 61 | 25% | 8 |
+| Mexico (from CUN) | 27 of 126 | 21% | 2 |
+| China (from PVG) | 15 of 73 | 21% | 6 |
+| India (from DEL) | 9 of 50 | 18% | 6 |
+| Turkey (from IST) | 18 of 106 | 17% | 6 |
+| Egypt (from CAI) | 7 of 43 | 16% | 3 |
+| Indonesia (from CGK) | 11 of 72 | 15% | 3 |
+| Colombia (from BOG) | 12 of 106 | 11% | 2 |
+| Nigeria (from LOS) | 4 of 38 | 11% | 3 |
+| Brazil (from GRU) | 8 of 138 | 6% | 4 |
+| Germany (from FRA) | 0 of 149 | 0% | 0 |
+
+Example (Ghana): the fastest ACC → JFK → NAS is refused at JFK; the legal route is
+ACC → IST → PTY → NAS, 10h50 longer. These are rates over the rules in this graph
+(curated transit rules for the hubs listed in `rules/transit.csv`), not over real bookings.
+
 ## Evaluation
 
 Two yes/no question sets, each answer tied to an official rule (`eval/make_questions.py`, `eval/make_hard.py`):

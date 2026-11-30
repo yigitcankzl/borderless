@@ -1,0 +1,556 @@
+{
+ "method": "For each passport: fly from that country's busiest airport to the busiest airport of every country the\npassport can enter without a visa application (own country excluded). For each trip, route_pair\nreturns the fastest path (up to two stops) and the fastest legal one. A trip counts as a trap when the\nfastest path has a layover that refuses this passport (transit visa, or a no-airside-transit hub the\npassport can't enter).",
+ "passports": [
+  {
+   "passport": "NG",
+   "name": "Nigeria",
+   "from": "LOS",
+   "trips": 38,
+   "traps": 4,
+   "no_legal_route": 3,
+   "examples": [
+    {
+     "fastest": [
+      "LOS",
+      "JNB",
+      "SYD",
+      "NAN"
+     ],
+     "legal": [
+      "LOS",
+      "DOH",
+      "HKG",
+      "NAN"
+     ],
+     "extra_minutes": 180
+    },
+    {
+     "fastest": [
+      "LOS",
+      "JNB",
+      "SYD",
+      "VLI"
+     ],
+     "legal": null,
+     "extra_minutes": null
+    },
+    {
+     "fastest": [
+      "LOS",
+      "CMN",
+      "MIA",
+      "CAP"
+     ],
+     "legal": null,
+     "extra_minutes": null
+    }
+   ]
+  },
+  {
+   "passport": "GH",
+   "name": "Ghana",
+   "from": "ACC",
+   "trips": 61,
+   "traps": 15,
+   "no_legal_route": 8,
+   "examples": [
+    {
+     "fastest": [
+      "ACC",
+      "JFK",
+      "NAS"
+     ],
+     "legal": [
+      "ACC",
+      "IST",
+      "PTY",
+      "NAS"
+     ],
+     "extra_minutes": 650
+    },
+    {
+     "fastest": [
+      "ACC",
+      "JFK",
+      "MBJ"
+     ],
+     "legal": [
+      "ACC",
+      "IST",
+      "PTY",
+      "MBJ"
+     ],
+     "extra_minutes": 548
+    },
+    {
+     "fastest": [
+      "ACC",
+      "JNB",
+      "SYD",
+      "NAN"
+     ],
+     "legal": [
+      "ACC",
+      "DOH",
+      "HKG",
+      "NAN"
+     ],
+     "extra_minutes": 195
+    }
+   ]
+  },
+  {
+   "passport": "IN",
+   "name": "India",
+   "from": "DEL",
+   "trips": 50,
+   "traps": 9,
+   "no_legal_route": 6,
+   "examples": [
+    {
+     "fastest": [
+      "DEL",
+      "LHR",
+      "BGI"
+     ],
+     "legal": [
+      "DEL",
+      "FRA",
+      "BGI"
+     ],
+     "extra_minutes": 10
+    },
+    {
+     "fastest": [
+      "DEL",
+      "AMS",
+      "LGW",
+      "POS"
+     ],
+     "legal": [
+      "DEL",
+      "AMS",
+      "PTY",
+      "POS"
+     ],
+     "extra_minutes": 215
+    },
+    {
+     "fastest": [
+      "DEL",
+      "SYD",
+      "VLI"
+     ],
+     "legal": null,
+     "extra_minutes": null
+    }
+   ]
+  },
+  {
+   "passport": "PK",
+   "name": "Pakistan",
+   "from": "ISB",
+   "trips": 27,
+   "traps": 8,
+   "no_legal_route": 5,
+   "examples": [
+    {
+     "fastest": [
+      "ISB",
+      "CDG",
+      "SID"
+     ],
+     "legal": [
+      "ISB",
+      "IST",
+      "CMN",
+      "SID"
+     ],
+     "extra_minutes": 90
+    },
+    {
+     "fastest": [
+      "ISB",
+      "LHR",
+      "BGI"
+     ],
+     "legal": [
+      "ISB",
+      "IST",
+      "PTY",
+      "BGI"
+     ],
+     "extra_minutes": 441
+    },
+    {
+     "fastest": [
+      "ISB",
+      "LGW",
+      "POS"
+     ],
+     "legal": [
+      "ISB",
+      "IST",
+      "PTY",
+      "POS"
+     ],
+     "extra_minutes": 388
+    }
+   ]
+  },
+  {
+   "passport": "TR",
+   "name": "Turkey",
+   "from": "IST",
+   "trips": 106,
+   "traps": 18,
+   "no_legal_route": 6,
+   "examples": [
+    {
+     "fastest": [
+      "IST",
+      "AMS",
+      "LIM"
+     ],
+     "legal": [
+      "IST",
+      "BOG",
+      "LIM"
+     ],
+     "extra_minutes": 35
+    },
+    {
+     "fastest": [
+      "IST",
+      "FRA",
+      "SJO"
+     ],
+     "legal": [
+      "IST",
+      "PTY",
+      "SJO"
+     ],
+     "extra_minutes": 13
+    },
+    {
+     "fastest": [
+      "IST",
+      "DUS",
+      "BGI"
+     ],
+     "legal": [
+      "IST",
+      "LOS",
+      "BGI"
+     ],
+     "extra_minutes": 188
+    }
+   ]
+  },
+  {
+   "passport": "CN",
+   "name": "China",
+   "from": "PVG",
+   "trips": 73,
+   "traps": 15,
+   "no_legal_route": 6,
+   "examples": [
+    {
+     "fastest": [
+      "PVG",
+      "DFW",
+      "NAS"
+     ],
+     "legal": [
+      "PVG",
+      "MAD",
+      "PTY",
+      "NAS"
+     ],
+     "extra_minutes": 733
+    },
+    {
+     "fastest": [
+      "PVG",
+      "DFW",
+      "MBJ"
+     ],
+     "legal": [
+      "PVG",
+      "MXP",
+      "MBJ"
+     ],
+     "extra_minutes": 346
+    },
+    {
+     "fastest": [
+      "PVG",
+      "LGW",
+      "SID"
+     ],
+     "legal": [
+      "PVG",
+      "MXP",
+      "SID"
+     ],
+     "extra_minutes": 20
+    }
+   ]
+  },
+  {
+   "passport": "EG",
+   "name": "Egypt",
+   "from": "CAI",
+   "trips": 43,
+   "traps": 7,
+   "no_legal_route": 3,
+   "examples": [
+    {
+     "fastest": [
+      "CAI",
+      "LHR",
+      "BGI"
+     ],
+     "legal": [
+      "CAI",
+      "DUS",
+      "BGI"
+     ],
+     "extra_minutes": 10
+    },
+    {
+     "fastest": [
+      "CAI",
+      "EWR",
+      "SKB"
+     ],
+     "legal": null,
+     "extra_minutes": null
+    },
+    {
+     "fastest": [
+      "CAI",
+      "EWR",
+      "CAP"
+     ],
+     "legal": [
+      "CAI",
+      "MXP",
+      "PUJ",
+      "CAP"
+     ],
+     "extra_minutes": 0
+    }
+   ]
+  },
+  {
+   "passport": "CO",
+   "name": "Colombia",
+   "from": "BOG",
+   "trips": 106,
+   "traps": 12,
+   "no_legal_route": 2,
+   "examples": [
+    {
+     "fastest": [
+      "BOG",
+      "LHR",
+      "ARN"
+     ],
+     "legal": [
+      "BOG",
+      "FRA",
+      "ARN"
+     ],
+     "extra_minutes": 5
+    },
+    {
+     "fastest": [
+      "BOG",
+      "ATL",
+      "ICN"
+     ],
+     "legal": [
+      "BOG",
+      "MTY",
+      "ICN"
+     ],
+     "extra_minutes": 1
+    },
+    {
+     "fastest": [
+      "BOG",
+      "LHR",
+      "OSL"
+     ],
+     "legal": [
+      "BOG",
+      "CDG",
+      "OSL"
+     ],
+     "extra_minutes": 15
+    }
+   ]
+  },
+  {
+   "passport": "MX",
+   "name": "Mexico",
+   "from": "CUN",
+   "trips": 126,
+   "traps": 27,
+   "no_legal_route": 2,
+   "examples": [
+    {
+     "fastest": [
+      "CUN",
+      "MIA",
+      "DOH"
+     ],
+     "legal": [
+      "CUN",
+      "ZRH",
+      "DOH"
+     ],
+     "extra_minutes": 6
+    },
+    {
+     "fastest": [
+      "CUN",
+      "LAS",
+      "ICN"
+     ],
+     "legal": [
+      "CUN",
+      "MTY",
+      "ICN"
+     ],
+     "extra_minutes": 8
+    },
+    {
+     "fastest": [
+      "CUN",
+      "YYZ",
+      "HKG"
+     ],
+     "legal": [
+      "CUN",
+      "FCO",
+      "HKG"
+     ],
+     "extra_minutes": 113
+    }
+   ]
+  },
+  {
+   "passport": "BR",
+   "name": "Brazil",
+   "from": "GRU",
+   "trips": 138,
+   "traps": 8,
+   "no_legal_route": 4,
+   "examples": [
+    {
+     "fastest": [
+      "GRU",
+      "YUL",
+      "NRT"
+     ],
+     "legal": [
+      "GRU",
+      "IST",
+      "NRT"
+     ],
+     "extra_minutes": 5
+    },
+    {
+     "fastest": [
+      "GRU",
+      "MIA",
+      "NAS"
+     ],
+     "legal": [
+      "GRU",
+      "PTY",
+      "NAS"
+     ],
+     "extra_minutes": 19
+    },
+    {
+     "fastest": [
+      "GRU",
+      "SCL",
+      "SYD",
+      "POM"
+     ],
+     "legal": [
+      "GRU",
+      "SCL",
+      "AKL",
+      "POM"
+     ],
+     "extra_minutes": 5
+    }
+   ]
+  },
+  {
+   "passport": "ID",
+   "name": "Indonesia",
+   "from": "CGK",
+   "trips": 72,
+   "traps": 11,
+   "no_legal_route": 3,
+   "examples": [
+    {
+     "fastest": [
+      "CGK",
+      "MEL",
+      "SCL"
+     ],
+     "legal": [
+      "CGK",
+      "DOH",
+      "GRU",
+      "SCL"
+     ],
+     "extra_minutes": 585
+    },
+    {
+     "fastest": [
+      "CGK",
+      "MEL",
+      "SCL",
+      "LIM"
+     ],
+     "legal": [
+      "CGK",
+      "AMS",
+      "LIM"
+     ],
+     "extra_minutes": 170
+    },
+    {
+     "fastest": [
+      "CGK",
+      "SYD",
+      "NAN"
+     ],
+     "legal": [
+      "CGK",
+      "SIN",
+      "NAN"
+     ],
+     "extra_minutes": 88
+    }
+   ]
+  },
+  {
+   "passport": "DE",
+   "name": "Germany",
+   "from": "FRA",
+   "trips": 149,
+   "traps": 0,
+   "no_legal_route": 0,
+   "examples": []
+  }
+ ]
+}

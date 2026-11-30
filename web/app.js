@@ -404,6 +404,7 @@ async function drawSchema() {
   ]);
   const nc = Object.fromEntries(nodes.rows.map((r) => [r.l, r.n]));
   const rc = Object.fromEntries(rels.rows.map((r) => [r.t, r.n]));
+  fillTiles({ ...nc, ...rc, rules: citedRules });
   const N = { Team: [80, 70], Person: [230, 190], Document: [450, 70], Country: [650, 190], Airport: [450, 300] };
   const E = [["Person", "Team", "MEMBER_OF"], ["Person", "Document", "HOLDS"], ["Document", "Country", "UNLOCKS"],
     ["Person", "Country", "CITIZEN_OF"], ["Person", "Airport", "LIVES_NEAR"], ["Airport", "Country", "IN"]];
@@ -434,6 +435,92 @@ async function drawSchema() {
     g.append("text").attr("class", "s-name").attr("y", -2).attr("text-anchor", "middle").text(n);
     g.append("text").attr("class", "s-count").attr("y", 14).attr("text-anchor", "middle").text((nc[n] || 0).toLocaleString());
   }
+}
+
+// ---------- by the numbers ----------
+let citedRules = 0;
+const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+const whenSeen = (el, fn) => {
+  const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: 0.25 });
+  io.observe(el);
+};
+whenSeen($("#numbers"), () => $("#numbers").classList.add("go"));
+
+function fillTiles(v) {
+  const els = [...document.querySelectorAll("#tiles b")];
+  const show = () => els.forEach((el) => {
+    const to = v[el.dataset.k] || 0;
+    if (calm()) { el.textContent = to.toLocaleString(); return; }
+    const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(to * e).toLocaleString();
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  whenSeen($("#tiles"), show);
+}
+
+function hbars(el, rows, cls = "") {
+  const max = Math.max(...rows.map((r) => r.value)) || 1;
+  el.innerHTML = rows.map((r) => `<div class="hb ${cls}" role="listitem" tabindex="0" aria-label="${esc(r.aria)}">
+    <span class="lab">${esc(r.label)}${r.small ? `<small>${esc(r.small)}</small>` : ""}</span>
+    <span class="track"><i class="fill" style="--w:${(100 * r.value) / max}%"></i></span>
+    <span class="val">${r.val}</span><span class="tip" aria-hidden="true">${r.tip}</span></div>`).join("");
+}
+
+async function trapChart() {
+  const data = await fetch("stats.json").then((r) => r.json()).catch(() => null);
+  if (!data) { $("#trap-bars").innerHTML = '<p class="empty">stats.json not found; run scripts/stats.py.</p>'; return; }
+  const rows = data.passports.filter((p) => p.trips).map((p) => ({ ...p, rate: p.traps / p.trips }))
+    .sort((a, b) => b.rate - a.rate || b.trips - a.trips);
+  const top = rows[0];
+  const all = rows.reduce((s, p) => [s[0] + p.traps, s[1] + p.trips], [0, 0]);
+  $("#hero-stat").innerHTML = `On the ${esc(top.name)} passport, the fastest flight is refused at a layover on ` +
+    `<b>${pct(top.traps, top.trips)}%</b> of trips. <span>See the numbers →</span>`;
+  $("#hero-stat").hidden = false;
+  $("#trap-hero").innerHTML = `${pct(top.traps, top.trips)}%<small>of the trips on the ${esc(top.name)} passport</small>`;
+  $("#trap-sub").textContent = `Share of trips where the fastest itinerary (up to two stops) has a layover that refuses ` +
+    `that passport at boarding. Across all ${rows.length} passports: ${all[0]} of ${all[1].toLocaleString()} trips.`;
+  hbars($("#trap-bars"), rows.map((p) => {
+    const ex = p.examples[0];
+    return {
+      label: p.name, small: `from ${p.from}`, value: p.rate, val: `${pct(p.traps, p.trips)}%`,
+      aria: `${p.name}: ${p.traps} of ${p.trips} fastest trips refused at a layover`,
+      tip: `<b>${p.traps} of ${p.trips}</b> fastest trips refused at a layover` +
+        (p.no_legal_route ? `; ${p.no_legal_route} have no legal route within two stops` : "") +
+        (ex ? `<br>e.g. fastest ${esc(ex.fastest.join(" › "))}` +
+          (ex.legal ? `, legal ${esc(ex.legal.join(" › "))} (+${hm(ex.extra_minutes)})` : ", no legal alternative") : ""),
+    };
+  }), "trap");
+}
+
+const UNLOCK_DOCS = ["US visa", "Schengen visa", "UK visa", "Canada visa"];
+const UNLOCK_PASSPORTS = ["IN", "NG", "GH", "PK", "CN", "TR", "EG", "CO", "PH", "VN", "MA", "ID"];
+async function unlockChart(doc) {
+  $("#doc-seg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.textContent === doc));
+  const r = await cypher(`UNWIND $pps AS pp
+MATCH (pc:Country {code: pp})
+OPTIONAL MATCH (:Document {kind: $doc})-[u:UNLOCKS]->(d:Country)
+  WHERE u.access IN $ok AND (size(u.passports) = 0 OR pp IN u.passports) AND d <> pc
+    AND NOT EXISTS { (pc)-[e:ENTRY]->(d) WHERE e.access IN $ok }
+WITH pc, collect(DISTINCT d.name) AS adds
+RETURN pc.name AS name, size(adds) AS n, adds ORDER BY n DESC, name`, { pps: UNLOCK_PASSPORTS, doc, ok: OK });
+  const top = r.rows[0];
+  $("#unlock-hero").innerHTML = `+${top.n}<small>countries for the ${esc(top.name)} passport with a ${esc(doc)}</small>`;
+  hbars($("#unlock-bars"), r.rows.map((x) => ({
+    label: x.name, value: x.n, val: `+${x.n}`, aria: `${x.name}: ${doc} opens ${x.n} more countries`,
+    tip: x.n ? `<b>+${x.n}</b> with a ${esc(doc)}: ${esc(x.adds.slice().sort().slice(0, 12).join(", "))}${x.n > 12 ? "…" : ""}`
+      : `No extra countries with a ${esc(doc)}`,
+  })));
+}
+
+function setupNumbers() {
+  trapChart();
+  $("#doc-seg").innerHTML = UNLOCK_DOCS.map((d) => `<button type="button" role="tab">${esc(d)}</button>`).join("");
+  $("#doc-seg").querySelectorAll("button").forEach((b) => (b.onclick = () => unlockChart(b.textContent)));
+  unlockChart(UNLOCK_DOCS[0]);
 }
 
 // ---------- how it works: Cypher console ----------
@@ -533,9 +620,10 @@ drawMap();
 renderTeam();
 const stats = (await cypher(`MATCH ()-[f:FLIGHT]->() WITH count(f) AS flights
   MATCH ()-[r:UNLOCKS|TRANSIT_VISA]->() WHERE r.source_url IS NOT NULL RETURN flights, count(r) AS rules`)).rows[0];
+citedRules = stats.rules;
 $("#loader").classList.add("done");
 $("#built").textContent = `relate-wasm · graph built in this tab in ${(loaded.ms / 1000).toFixed(1)} s · ` +
   `${stats.flights.toLocaleString()} flights · ${stats.rules.toLocaleString()} cited rules`;
 setupConsole();
 $("#run").disabled = false;
-run().finally(drawSchema);  // show the default team's answer straight away; schema counts after (one worker)
+run().finally(() => { drawSchema(); setupNumbers(); });  // show the default team's answer straight away; schema counts after (one worker)
