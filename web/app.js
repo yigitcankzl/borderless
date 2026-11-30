@@ -517,10 +517,10 @@ RETURN pc.name AS name, size(adds) AS n, adds ORDER BY n DESC, name`, { pps: UNL
 }
 
 function setupNumbers() {
-  trapChart();
+  const trap = trapChart();
   $("#doc-seg").innerHTML = UNLOCK_DOCS.map((d) => `<button type="button" role="tab">${esc(d)}</button>`).join("");
   $("#doc-seg").querySelectorAll("button").forEach((b) => (b.onclick = () => unlockChart(b.textContent)));
-  unlockChart(UNLOCK_DOCS[0]);
+  return Promise.all([trap, unlockChart(UNLOCK_DOCS[0])]);
 }
 
 // ---------- how it works: Cypher console ----------
@@ -626,4 +626,7 @@ $("#built").textContent = `relate-wasm · graph built in this tab in ${(loaded.m
   `${stats.flights.toLocaleString()} flights · ${stats.rules.toLocaleString()} cited rules`;
 setupConsole();
 $("#run").disabled = false;
-run().finally(() => { drawSchema(); setupNumbers(); });  // show the default team's answer straight away; schema counts after (one worker)
+// counters, schema and charts first (a few ms of Cypher), then the default team's answer
+const tNum = performance.now();
+Promise.all([drawSchema(), setupNumbers()]).then(() => console.log(`numbers ready in ${Math.round(performance.now() - tNum)} ms`));
+run();
