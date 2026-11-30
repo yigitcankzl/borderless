@@ -58,8 +58,10 @@ def main(argv=None):
     db = relate.connect(a.store or str(working_store()))
     if a.cmd == "team":
         team = json.load(open(a.file))
-        Q.load_team(db, team)
-        print(f"loaded team {team['name']} ({len(team['members'])} members)")
+        dropped = Q.load_team(db, team)
+        print(f"loaded team {team['name']} ({len(team['members']) - len(dropped)} members)")
+        if dropped:
+            print(f"not loaded (unknown passport code or home airport): {', '.join(dropped)}")
     elif a.cmd == "meet":
         for c in Q.meet_ranked(db, a.team, a.top):
             print(f"{c['city']}, {c['country']} ({c['airport']}) — {c['total_km']:,} km total")
@@ -70,10 +72,16 @@ def main(argv=None):
         for u in Q.unlock(db, a.team, a.top):
             print(f"{u['member']} + {u['document']}: +{len(u['adds'])} — {', '.join(u['adds'])}")
     elif a.cmd == "route":
-        for r in Q.route(db, a.team, a.person, a.airport.upper()):
+        rows = Q.route(db, a.team, a.person, a.airport.upper())
+        for r in rows:
             print(f"{' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
+        if not rows:
+            print(f"no legal route with up to 2 stops (or unknown member {a.person!r} / airport {a.airport!r})")
     elif a.cmd == "why":
-        print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
+        try:
+            print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
+        except LookupError as e:
+            print(e)
     elif a.cmd == "plan":
         plan(db, a.team, a.top)
     db.close()

@@ -86,7 +86,8 @@ CALL (a, b) {{
   MATCH (y:Airport)-[:FLIGHT]->(b) WHERE y.degree >= 60
   WITH a, b, xs, collect(y) AS ys
   UNWIND xs AS x
-  MATCH path = (a)-[:FLIGHT]->(x)-[:FLIGHT]->(y)-[:FLIGHT]->(b) WHERE y IN ys RETURN path
+  MATCH path = (a)-[:FLIGHT]->(x)-[:FLIGHT]->(y)-[:FLIGHT]->(b)
+  WHERE y IN ys AND x <> b AND y <> a AND x <> y RETURN path
 }}
 WITH p, pc, path WHERE NOT $legal OR all(x IN nodes(path)[1..-1] WHERE NOT EXISTS {{
     MATCH (x)-[:IN]->(hub:Country)
@@ -112,7 +113,8 @@ CALL (a, b) {{
   MATCH (y:Airport)-[:FLIGHT]->(b) WHERE y.degree >= 60
   WITH a, b, xs, collect(y) AS ys
   UNWIND xs AS x
-  MATCH path = (a)-[:FLIGHT]->(x)-[:FLIGHT]->(y)-[:FLIGHT]->(b) WHERE y IN ys RETURN path
+  MATCH path = (a)-[:FLIGHT]->(x)-[:FLIGHT]->(y)-[:FLIGHT]->(b)
+  WHERE y IN ys AND x <> b AND y <> a AND x <> y RETURN path
 }}
 WITH p, pc, collect(path) AS paths
 // judge each layover airport once (a few hundred), not once per path (thousands)
@@ -164,10 +166,13 @@ def run(db, name, **params):
 
 
 def load_team(db, team):
-    """team: {"name": ..., "members": [{"name", "passport", "home", "holds": [...]}]}"""
+    """team: {"name": ..., "members": [{"name", "passport", "home", "holds": [...]}]}.
+    Returns the members that could not be loaded (unknown passport code or home airport)."""
     run(db, "clear_team", team=team["name"])
     run(db, "load_team", team=team["name"],
         members=[{**m, "holds": m.get("holds", [])} for m in team["members"]])
+    loaded = set(members(db, team["name"]))
+    return [m["name"] for m in team["members"] if m["name"] not in loaded]
 
 
 def meet(db, team):
@@ -195,7 +200,10 @@ def blocked_layovers(db, team, person, airports):
 
 
 def why(db, team, person, country_code):
-    return run(db, "why", team=team, person=person, dest=country_code)[0]
+    rows = run(db, "why", team=team, person=person, dest=country_code)
+    if not rows:
+        raise LookupError(f"no member {person!r} in team {team!r}, or unknown country code {country_code!r}")
+    return rows[0]
 
 
 def route_pair(db, team, person, dest_iata):

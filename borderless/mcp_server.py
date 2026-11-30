@@ -55,10 +55,8 @@ def _set_team(team, members):
     bad = [d for m in members for d in m.get("holds", []) if d not in DOCUMENTS]
     if bad:
         return {"error": f"unknown documents {bad}; use one of {DOCUMENTS}"}
-    Q.load_team(db(), {"name": team, "members": members})
-    loaded = list(db().execute("MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name", {"t": team}))
-    missing = sorted({m["name"] for m in members} - {r["name"] for r in loaded})
-    return {"team": team, "members": len(loaded),
+    missing = Q.load_team(db(), {"name": team, "members": members})
+    return {"team": team, "members": len(members) - len(missing),
             "not_loaded": missing and f"{missing}: unknown passport code or home airport"}
 
 
@@ -87,7 +85,10 @@ def _best_visa_to_get(team, limit):
 
 
 def _why_can_enter(team, person, country):
-    return Q.why(db(), team, person, country.upper())
+    try:
+        return Q.why(db(), team, person, country.upper())
+    except LookupError as e:
+        return {"error": str(e)}
 
 
 @mcp.tool()
