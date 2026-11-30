@@ -8,16 +8,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="bar">
   <h1 class="brand">Borderless</h1>
   <p class="tagline">Where can a team with mixed passports meet, and how does everyone get there legally?</p>
-  <a class="repo" href="https://github.com/yigitcankzl/borderless">Source on GitHub</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#planner">Planner</a>
+    <a href="#how">How it works</a>
+    <a href="#console">Query the graph</a>
+    <a href="#agents">For AI agents</a>
+    <a class="repo" href="https://github.com/yigitcankzl/borderless">GitHub</a>
+  </nav>
 </header>
 
-<main class="layout">
+<main class="layout" id="planner">
   <section class="team" aria-labelledby="team-h">
     <div class="team-head">
       <h2 id="team-h">Team</h2>
@@ -49,20 +56,90 @@
 
     <div class="results">
       <article class="panel" id="p-meet">
-        <h3>Where you can meet</h3>
+        <h3><b class="step">1</b>Where you can meet</h3>
         <p class="empty">Add your team and press "Find where we can meet".</p>
       </article>
       <article class="panel" id="p-routes">
-        <h3>How everyone gets there</h3>
+        <h3><b class="step">2</b>How everyone gets there</h3>
         <p class="empty">Pick a city to plan each person's route.</p>
       </article>
       <article class="panel" id="p-unlock">
-        <h3>One visa away</h3>
+        <h3><b class="step">3</b>One visa away</h3>
         <p class="empty">Which single document would open the most new places for the team.</p>
       </article>
     </div>
   </section>
 </main>
+
+<section class="how" id="how" aria-labelledby="how-h">
+  <header class="how-head">
+    <p class="kicker">How it works</p>
+    <h2 id="how-h">Every answer is a path through one graph</h2>
+    <p class="lede">Passports, visas people already hold, airports, flights and transit rules are nodes and
+      relationships in a single <a href="https://relatedb.ai">Relate</a> graph. "Can Juan connect in Atlanta?"
+      is not a lookup in a table: it is a path from Juan, through his passport, to the country the airport is in,
+      and the rule edge on the way. The graph on this page is running in your browser right now.</p>
+  </header>
+
+  <div class="how-grid">
+    <figure class="card schema-card">
+      <figcaption><b>The model</b> · live counts from the graph in this tab</figcaption>
+      <svg id="schema" viewBox="0 0 860 360" role="img" aria-label="Graph schema: Person, Team, Document, Country, Airport and the relationships between them"></svg>
+    </figure>
+
+    <div class="card flow-card">
+      <p class="card-title"><b>One store, three ways in</b></p>
+      <ol class="flow">
+        <li><span class="fk">Sources</span>Passport Index (39k passport rules), airline-route-data (59k flights),
+          861 hand-curated rules, each with a source URL and a quote</li>
+        <li><span class="fk">build.py</span>loads everything with batched <code>UNWIND</code> into one file:
+          <code>data/borderless.rl</code>, 22 MB, committed to the repo</li>
+        <li class="fork"><span class="fk">Same Cypher, three clients</span>
+          <span class="tri"><i>CLI</i><code>borderless plan atlantic</code></span>
+          <span class="tri"><i>MCP server</i><code>borderless-mcp</code> for Claude, Gemini, any agent</span>
+          <span class="tri"><i>This page</i>Relate compiled to WebAssembly, in a Web Worker</span></li>
+      </ol>
+      <p class="note">Every question is one statement from <code>borderless/queries.py</code>, shipped
+        unchanged to the browser as <code>queries.json</code>. Open any "Cypher behind this answer" box above
+        to see the exact text that ran and how long it took.</p>
+    </div>
+  </div>
+
+  <div class="card console" id="console">
+    <div class="console-head">
+      <p class="card-title"><b>Query the graph yourself</b> · Cypher 25 against the in-browser Relate database</p>
+      <div class="examples" id="examples"></div>
+    </div>
+    <textarea id="q" spellcheck="false" aria-label="Cypher query" rows="5"></textarea>
+    <div class="console-bar">
+      <button id="q-run" class="primary" type="button" disabled>Run query</button>
+      <span id="q-meta" class="q-meta" aria-live="polite">Ctrl + Enter runs it</span>
+    </div>
+    <div id="q-out" class="q-out"></div>
+  </div>
+
+  <div class="card agents" id="agents">
+    <div>
+      <p class="card-title"><b>For AI agents</b></p>
+      <p>Visa rules change every year, and models answer from memory. We asked Gemini 20 yes/no questions about
+        rules that changed in 2025–26, then gave the same model the Borderless MCP tools.</p>
+      <div class="meters" role="img" aria-label="Gemini alone 14 of 20 correct; Gemini with Borderless 20 of 20">
+        <div class="meter-row"><span>Gemini, from memory</span><span class="meter"><i style="--v:.70"></i></span><b>14/20</b></div>
+        <div class="meter-row"><span>Gemini + Borderless MCP</span><span class="meter"><i class="good" style="--v:1"></i></span><b>20/20</b></div>
+      </div>
+      <p class="note">Questions and cited answers: <code>eval/hard.jsonl</code>. Raw model output:
+        <code>eval/results-*.jsonl</code>. Rerun with <code>python eval/run.py</code>.</p>
+    </div>
+    <pre class="snippet"><span class="c"># add Borderless to any MCP client</span>
+pip install -e .        <span class="c"># in a clone of the repo</span>
+{ "mcpServers": { "borderless": {
+    "command": ".venv/bin/borderless-mcp" } } }
+
+<span class="c"># tools the agent gets</span>
+set_team · where_can_we_meet · plan_route
+best_visa_to_get · why_can_enter · list_documents</pre>
+  </div>
+</section>
 
 <script type="module" src="app.js"></script>
 </body>

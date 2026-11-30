@@ -41,7 +41,7 @@ onmessage = async ({ data }) => {
       const query = op === "named" ? spec.queries[data.name] : data.cypher;
       const t = performance.now();
       const r = ex(query, { ok: spec.ok, ...data.params });
-      result = { rows: r.rows, ms: performance.now() - t, cypher: query };
+      result = { rows: r.rows, columns: r.columns, ms: performance.now() - t, cypher: query };
     }
     postMessage({ id, result });
   } catch (e) {
