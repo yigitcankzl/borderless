@@ -3,6 +3,8 @@ borderless/__init__.py
 borderless/__main__.py
 borderless/build.py
 borderless/cli.py
+borderless/export.py
+borderless/mcp_server.py
 borderless/queries.py
 borderless.egg-info/PKG-INFO
 borderless.egg-info/SOURCES.txt

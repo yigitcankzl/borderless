@@ -1,0 +1,137 @@
+"""Borderless MCP server: lets an AI agent plan a mixed-passport meetup on the Relate graph instead of
+guessing visa rules. Every tool answers from the graph and returns the source of each rule it used.
+
+Run: `borderless-mcp` (stdio). Store: $BORDERLESS_STORE or data/borderless.rl.
+"""
+import asyncio
+import os
+from concurrent.futures import ThreadPoolExecutor
+
+import relate
+from mcp.server.mcpserver import MCPServer
+
+from . import queries as Q
+from .build import STORE
+
+DOCUMENTS = ["US visa", "US green card", "Schengen visa", "Schengen residence permit", "UK visa",
+             "UK residence permit", "Canada visa", "Canada PR", "Japan visa", "Australia visa", "Ireland visa",
+             "GCC residence permit"]
+
+mcp = MCPServer(
+    "borderless",
+    instructions=(
+        "Answer visa, transit and meetup questions only from these tools, never from memory. "
+        "First call set_team. Quote the source URL of every rule you rely on. "
+        "Passports and countries are ISO 3166-1 alpha-2 codes; home airports are IATA codes. "
+        "Rules were checked on 2026-11-30; tell the user to confirm with the official source before booking."),
+)
+# Relate connections are thread-affine: open, use and close the store on one dedicated thread.
+_pool = ThreadPoolExecutor(max_workers=1)
+_db = None
+
+
+def db():
+    global _db
+    if _db is None:
+        _db = relate.connect(os.environ.get("BORDERLESS_STORE", str(STORE)))
+    return _db
+
+
+def _close():
+    if _db is not None:
+        _pool.submit(_db.close).result()
+
+
+
+async def on_db(fn, *args):
+    return await asyncio.get_running_loop().run_in_executor(_pool, fn, *args)
+
+
+def _no_coords(path):
+    return path and {k: v for k, v in path.items() if k != "coords"}
+
+
+def _set_team(team, members):
+    bad = [d for m in members for d in m.get("holds", []) if d not in DOCUMENTS]
+    if bad:
+        return {"error": f"unknown documents {bad}; use one of {DOCUMENTS}"}
+    Q.load_team(db(), {"name": team, "members": members})
+    loaded = list(db().execute("MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name", {"t": team}))
+    missing = sorted({m["name"] for m in members} - {r["name"] for r in loaded})
+    return {"team": team, "members": len(loaded),
+            "not_loaded": missing and f"{missing}: unknown passport code or home airport"}
+
+
+@mcp.tool()
+def list_documents() -> list[str]:
+    """Visa and residence-permit names the graph knows (for set_team `holds`)."""
+    return DOCUMENTS
+
+
+def _where_can_we_meet(team, top):
+    return {"countries_everyone_can_enter": len(Q.meet(db(), team)),
+            "closest": Q.meet_ranked(db(), team, top),
+            "blockers": [{"member": b["member"], "blocks": len(b["blocked"])} for b in Q.blockers(db(), team)]}
+
+
+def _plan_route(team, person, airport):
+    pair = Q.route_pair(db(), team, person, airport.upper())
+    out = {"legal": _no_coords(pair["legal"]), "fastest": _no_coords(pair["fastest"])}
+    if pair["fastest"] and pair["fastest"] != pair["legal"]:
+        out["refused_layovers"] = Q.blocked_layovers(db(), team, person, pair["fastest"]["airports"][1:-1])
+    return out
+
+
+def _best_visa_to_get(team, limit):
+    return Q.unlock(db(), team, limit)
+
+
+def _why_can_enter(team, person, country):
+    return Q.why(db(), team, person, country.upper())
+
+
+@mcp.tool()
+async def set_team(team: str, members: list[dict]) -> dict:
+    """Create or replace a team. members: [{"name": "Kofi", "passport": "GH", "home": "ACC",
+    "holds": ["US visa"]}]. `holds` uses the names from list_documents (visas/permits a person already has)."""
+    return await on_db(_set_team, team, members)
+
+
+@mcp.tool()
+async def where_can_we_meet(team: str, top: int = 10) -> dict:
+    """Countries every member can enter without applying for a visa (own passport, passport rule, or a
+    held document that unlocks it), ranked by total distance from everyone's home airport. Also says
+    which member's passport blocks the most otherwise-open countries."""
+    return await on_db(_where_can_we_meet, team, top)
+
+
+@mcp.tool()
+async def plan_route(team: str, person: str, airport: str) -> dict:
+    """Fastest flight route (up to 2 stops) for one member whose layovers never need a visa they lack.
+    If the fastest route overall is not legal for them, it is returned too, with the refused layover,
+    the rule, and its source."""
+    return await on_db(_plan_route, team, person, airport)
+
+
+@mcp.tool()
+async def best_visa_to_get(team: str, limit: int = 5) -> list[dict]:
+    """Which single visa or permit, given to which member, would add the most new meeting countries."""
+    return await on_db(_best_visa_to_get, team, limit)
+
+
+@mcp.tool()
+async def why_can_enter(team: str, person: str, country: str) -> dict:
+    """How (or whether) a member may enter a country: their passport rule and any held document that
+    unlocks it, with conditions, source URL and a verbatim quote."""
+    return await on_db(_why_can_enter, team, person, country)
+
+
+def main():
+    try:
+        mcp.run()
+    finally:
+        _close()  # checkpoint the store on its own thread while the pool is still alive
+
+
+if __name__ == "__main__":
+    main()

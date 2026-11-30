@@ -4,3 +4,4 @@ Version: 0.1.0
 Summary: Where can a mixed-passport team meet, and how does everyone get there legally? A Relate graph.
 Requires-Python: >=3.10
 Requires-Dist: relate-db>=1.4.0
+Requires-Dist: mcp>=2.3

@@ -3,10 +3,11 @@ name = "borderless"
 version = "0.1.0"
 description = "Where can a mixed-passport team meet, and how does everyone get there legally? A Relate graph."
 requires-python = ">=3.10"
-dependencies = ["relate-db>=1.4.0"]
+dependencies = ["relate-db>=1.4.0", "mcp>=2.3"]
 
 [project.scripts]
 borderless = "borderless.cli:main"
+borderless-mcp = "borderless.mcp_server:main"
 
 [build-system]
 requires = ["setuptools>=68"]
