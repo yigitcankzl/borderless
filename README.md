@@ -20,7 +20,8 @@ is a graph problem nobody does by hand well:
 
 Borderless answers all three, and every answer is a path through a graph whose rule edges carry the
 official source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
-agents (an MCP server), because agents asked about visas from memory get them wrong (see [Evaluation](#evaluation)).
+agents (an MCP server). Agents asked about recently changed visa rules from memory get 14 of 20 right;
+the same model with Borderless gets 20 of 20 (see [Evaluation](#evaluation)).
 
 ## How it uses Relate
 
@@ -127,14 +128,38 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
 
 ## Evaluation
 
-`eval/questions.jsonl` holds 26 yes/no questions ("A Nigerian citizen holds a valid US visa and no other
-visas. Can they enter Georgia without applying for a visa?", "Can a Mexican citizen with no US visa or
-ESTA connect at ATL?"). Each answer cites the official rule it comes from (`eval/make_questions.py`).
+Two yes/no question sets, each answer tied to an official rule (`eval/make_questions.py`, `eval/make_hard.py`):
 
-| Answerer | Correct |
-|---|---|
-| Borderless graph (`python eval/run.py graph`) | 26/26 — a sanity check: ground truth comes from the same cited rules |
-| Gemini, no tools (`python eval/run.py llm --name gemini -- agy -p {prompt} --model gemini-4-argon-high`) | _running_ |
+- **Easy (26):** well-known rules. "A Nigerian citizen holds a valid US visa and no other visas. Can they
+  enter Georgia without applying for a visa?" "Can a Mexican citizen with no US visa or ESTA connect at ATL?"
+- **Hard (20):** rules that changed in 2025–2026 (Germany and Spain dropped India from their airport
+  transit lists; the UK added Botswana, Nepal, Nicaragua, Saint Lucia and Trinidad and Tobago; Belgium added
+  Burundi from 2026-08-01; Spain added Nepal and Russia; Armenia opened to US/EU/GCC residence-permit
+  holders from 2026-07-01), plus whole-team questions where every member must qualify.
+
+| Answerer | Easy | Hard |
+|---|---|---|
+| Gemini 4 Argon, no tools | 25/26 | **14/20** |
+| Gemini 4 Argon + Borderless MCP | — | **20/20** |
+| Borderless graph alone (sanity check: same rules as the ground truth) | 26/26 | 20/20 |
+
+What this shows, honestly: a strong model already knows the stable rules (25/26). It fails on what changed
+recently, in both directions. It told an Indian traveller they need a German transit visa they no longer
+need, and told Nepali, Nicaraguan and Burundian travellers they can connect where they would now be refused
+at boarding. With the Borderless tools the same model answered every hard question correctly, and each
+answer carries the rule's source. Every answer, with the model's reasoning, is in `eval/results-*.jsonl`.
+
+Reproduce:
+
+```bash
+python eval/run.py graph --questions eval/hard.jsonl --name graph-hard
+python eval/run.py llm --name gemini-hard --questions eval/hard.jsonl -- agy -p {prompt} --model gemini-4-argon-high
+# with tools: register `borderless-mcp` in your agent, then add --mcp (the prompt tells it to use the tools)
+python eval/run.py llm --mcp --name gemini-borderless-hard --questions eval/hard.jsonl -- agy -p {prompt} --model gemini-4-argon-high
+```
+
+Any CLI that prints an answer works in place of `agy` (`{prompt}` is replaced by the question, otherwise
+the prompt goes to stdin). Bring your own model access; nothing in the core project needs a key.
 
 ## Limitations (honest list)
 
