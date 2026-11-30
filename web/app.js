@@ -197,6 +197,10 @@ function markRefused(lat, lon, keep = true, delay = 0) {
   g.append("line").attr("class", "refused-mark").attr("x1", -5).attr("y1", 5).attr("x2", 5).attr("y2", -5);
 }
 
+// ---------- caption under the app window ----------
+const cap = { meet: "", route: "" };
+const showCap = () => { $("#cap").innerHTML = `${cap.meet} ${cap.route}`; };
+
 // ---------- panels ----------
 function countUp(el, from, to) {
   if (calm() || from === null || from === to) { el.textContent = to; return; }
@@ -272,6 +276,9 @@ async function run() {
     drawCities();
     showList();
     lastMeetCount = meetSet.size;
+    cap.meet = `<b>${meetSet.size} countries</b> let all ${names.length} of you in without a visa application.`;
+    cap.route = "";
+    showCap();
     lastMeetSet = meetSet;
     // documents that open exactly the same countries for the same person become one suggestion
     const groups = new Map();
@@ -312,6 +319,7 @@ async function run() {
     drawCities();
     showList(cypherBox([ranked, all, block, ...routing]));
     if (cities[0] !== first) pickCity(cities[0]);
+    else showCap();
   } catch (e) {
     $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3><p class="error">${esc(e.message)}</p>`;
   } finally {
@@ -332,6 +340,7 @@ async function pickCity(c) {
   const results = [];
   const names = (await cypher(`MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name`,
     { team: "web" })).rows.map((r) => r.name);
+  const refusals = [];
   let t = 0;  // animation clock: refused arcs first, then the legal reroute
   for (const name of names) {
     if (picked !== c) return; // user picked another city meanwhile
@@ -373,12 +382,18 @@ async function pickCity(c) {
             ${b.quote ? `<span class="quote">“${esc(b.quote)}”</span>` : ""}</div>`;
         });
         t = until + 500;
+        refusals.push(`${name} at ${why.rows.map((b) => b.iata).join(", ")}`);
       }
       drawArc(L.coords, false, true, t);
     }
     $("#rlist").append(div);
   }
-  if (picked === c) box.insertAdjacentHTML("beforeend", cypherBox(results));
+  if (picked !== c) return;
+  box.insertAdjacentHTML("beforeend", cypherBox(results));
+  cap.route = `Routes shown to <b>${esc(c.city)}</b>.` + (refusals.length
+    ? ` The fastest flight${refusals.length > 1 ? "s" : ""} would be refused at boarding for ${refusals.map(esc).join(" and ")}; ` +
+      `Borderless routed around ${refusals.length > 1 ? "them" : "it"}.` : "");
+  showCap();
 }
 
 // ---------- how it works: schema with live counts ----------
@@ -484,8 +499,14 @@ function setupConsole() {
 }
 
 // ---------- boot ----------
-$("#preset").innerHTML = Object.keys(PRESETS).map((k) => `<option>${k}</option>`).join("");
-$("#preset").onchange = (e) => { team = structuredClone(PRESETS[e.target.value]); lastMeetCount = null; renderTeam(); };
+// example teams are the tabs of the app window; picking one re-plans straight away
+$("#tabs").innerHTML = Object.keys(PRESETS).map((k, i) =>
+  `<button type="button" role="tab" aria-selected="${i === 0}">${esc(k)}</button>`).join("");
+$("#tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+  $("#tabs").querySelectorAll("button").forEach((x) => x.setAttribute("aria-selected", x === b));
+  team = structuredClone(PRESETS[b.textContent]); lastMeetCount = null; renderTeam();
+  if (!$("#run").disabled) run();
+}));
 $("#add").onclick = () => { team.push({ name: "", passport: "TR", home: "", holds: [] }); renderTeam(); };
 $("#run").onclick = run;
 addEventListener("resize", () => {
@@ -513,8 +534,8 @@ renderTeam();
 const stats = (await cypher(`MATCH ()-[f:FLIGHT]->() WITH count(f) AS flights
   MATCH ()-[r:UNLOCKS|TRANSIT_VISA]->() WHERE r.source_url IS NOT NULL RETURN flights, count(r) AS rules`)).rows[0];
 $("#loader").classList.add("done");
-$("#built").innerHTML = `Graph built in your browser by Relate (WASM): ${stats.flights.toLocaleString()} flights, ` +
-  `${stats.rules.toLocaleString()} cited rules, ${(loaded.ms / 1000).toFixed(1)} s · <a href="#how">how it works</a>`;
+$("#built").textContent = `relate-wasm · graph built in this tab in ${(loaded.ms / 1000).toFixed(1)} s · ` +
+  `${stats.flights.toLocaleString()} flights · ${stats.rules.toLocaleString()} cited rules`;
 setupConsole();
 $("#run").disabled = false;
 run().finally(drawSchema);  // show the default team's answer straight away; schema counts after (one worker)
