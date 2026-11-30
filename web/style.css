@@ -108,7 +108,7 @@ button.ghost { background: none; border: 1px dashed var(--line); color: var(--in
   position: absolute; inset: 0; display: grid; place-content: center; gap: 10px;
   background: rgba(238,243,241,.92); text-align: left; transition: opacity .4s;
 }
-.loader.done { opacity: 0; pointer-events: none; }
+.loader.done { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
 .loader-title { margin: 0; font-size: 22px; font-weight: 700; font-variation-settings: "wdth" 118; }
 .loader-note { margin: 0; color: var(--muted); font-size: 13px; }
 .steps { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; min-width: 340px; }
@@ -160,3 +160,13 @@ button.try {
 }
 .route .entry { font-size: 13px; color: var(--ok); margin-top: 2px; }
 .route .entry a { color: var(--ok); }
+
+.built { position: absolute; right: 16px; bottom: 12px; margin: 0; font-size: 12px; color: var(--muted);
+  background: rgba(238,243,241,.85); padding: 4px 8px; border-radius: 4px; }
+.sw.city { background: var(--foil); border-radius: 50%; border: 1.5px solid var(--ink); }
+.cities .stuck { color: var(--refused); font-size: 12px; }
+@keyframes opened { 0% { fill: var(--block); } 40% { fill: #fff; } 100% { fill: color-mix(in srgb, var(--ok) 55%, #fff); } }
+.land.new { animation: opened 1.6s ease-out both; }
+@keyframes drop { 0% { transform: scale(2.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.refused.drop line { animation: drop .35s ease-out both; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .land.new, .refused.drop line { animation: none; } }

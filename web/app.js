@@ -6,19 +6,19 @@ const DOCS = ["US visa", "US green card", "Schengen visa", "Schengen residence p
   "GCC residence permit"];
 
 const PRESETS = {
+  "Atlantic team retreat": [
+    { name: "Ayse", passport: "TR", home: "IST", holds: ["US visa"] },
+    { name: "Kofi", passport: "GH", home: "ACC", holds: [] },
+    { name: "Maria", passport: "CO", home: "BOG", holds: [] },
+    { name: "Juan", passport: "MX", home: "MEX", holds: [] },
+    { name: "Anna", passport: "DE", home: "BER", holds: [] },
+  ],
   "Remote dev team offsite": [
     { name: "Ayse", passport: "TR", home: "IST", holds: ["US visa"] },
     { name: "Emre", passport: "TR", home: "ESB", holds: ["Schengen visa"] },
     { name: "Priya", passport: "IN", home: "BLR", holds: ["Schengen visa"] },
     { name: "Chidi", passport: "NG", home: "LOS", holds: [] },
     { name: "Lucas", passport: "BR", home: "GRU", holds: [] },
-    { name: "Anna", passport: "DE", home: "BER", holds: [] },
-  ],
-  "Atlantic team retreat": [
-    { name: "Ayse", passport: "TR", home: "IST", holds: ["US visa"] },
-    { name: "Kofi", passport: "GH", home: "ACC", holds: [] },
-    { name: "Maria", passport: "CO", home: "BOG", holds: [] },
-    { name: "Juan", passport: "MX", home: "MEX", holds: [] },
     { name: "Anna", passport: "DE", home: "BER", holds: [] },
   ],
   "Conference speakers": [
@@ -57,11 +57,13 @@ const cypher = (q, params) => call({ op: "cypher", cypher: q, params });
 
 // ---------- state ----------
 const $ = (s) => document.querySelector(s);
-let team = structuredClone(PRESETS["Remote dev team offsite"]);
+let team = structuredClone(PRESETS["Atlantic team retreat"]);
 let countries = [], countryName = {}, iso = null, world = null;
 let meetSet = new Set(), blockSet = new Set(), cities = [], picked = null;
 let homesData = [], arcsData = [], refusedData = [];
-let lastMeetCount = null;
+let lastMeetCount = null, lastMeetSet = new Set(), newSet = new Set();
+const OK = ["free", "voa", "eta"];
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- loader ----------
 const STEP_LABEL = { countries: "Countries", entries: "Entry rules", airports: "Airports", flights: "Flights",
@@ -137,6 +139,7 @@ function drawMap() {
 function landClass(f) {
   const code = iso.num[f.id];
   if (picked && code === picked.code) return "land pick";
+  if (newSet.has(code)) return "land ok new";
   if (meetSet.has(code)) return "land ok";
   if (blockSet.has(code)) return "land block";
   return "land";
@@ -152,7 +155,15 @@ function drawHomes(homes) {
   const g = gMarks.selectAll(".home").data(homes).join("g").attr("class", "home")
     .attr("transform", (h) => `translate(${xy(h.lat, h.lon)})`);
   g.append("circle").attr("class", "home-dot").attr("r", 4.5);
-  g.append("text").attr("class", "home-label").attr("x", 7).attr("y", 4).text((h) => h.name);
+  const placed = [];
+  g.append("text").attr("class", "home-label").attr("x", 7).text((h) => h.name)
+    .attr("y", (h) => {
+      const [x, y] = xy(h.lat, h.lon);
+      let dy = 4;
+      while (placed.some(([px, py]) => Math.abs(px - x) < 60 && Math.abs(py - (y + dy)) < 11)) dy += 12;
+      placed.push([x, y + dy]);
+      return dy;
+    });
 }
 
 function drawCities() {
@@ -164,26 +175,40 @@ function drawCities() {
     .append("title").text((c) => `${c.city}, ${c.country}`);
 }
 
-function drawArc(coords, bad, animate = true) {
+function drawArc(coords, bad, animate = true, delay = 0) {
   if (animate) arcsData.push({ coords, bad });
   const line = { type: "LineString", coordinates: coords.map(([lat, lon]) => [lon, lat]) };
   const p = gArcs.append("path").attr("class", bad ? "arc bad" : "arc").attr("d", path(line));
-  if (animate && !bad && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const len = p.node().getTotalLength();
-    p.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
-      .transition().duration(900).attr("stroke-dashoffset", 0);
-  }
+  if (!animate || calm()) return 0;
+  const len = p.node().getTotalLength();
+  p.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
+    .transition().delay(delay).duration(900).attr("stroke-dashoffset", 0)
+    .on("end", () => bad && p.attr("stroke-dasharray", null));  // back to the dashed "refused" style
+  return delay + 900;
 }
 
-function markRefused(lat, lon, keep = true) {
+function markRefused(lat, lon, keep = true, delay = 0) {
   if (keep) refusedData.push([lat, lon]);
   const [x, y] = xy(lat, lon);
-  const g = gArcs.append("g").attr("transform", `translate(${x},${y})`);
+  const g = gArcs.append("g").attr("transform", `translate(${x},${y})`).attr("class", "refused");
+  if (keep && !calm()) g.style("opacity", 0).transition().delay(delay).duration(1).style("opacity", 1)
+    .on("end", () => g.classed("drop", true));
   g.append("line").attr("class", "refused-mark").attr("x1", -5).attr("y1", -5).attr("x2", 5).attr("y2", 5);
   g.append("line").attr("class", "refused-mark").attr("x1", -5).attr("y1", 5).attr("x2", 5).attr("y2", -5);
 }
 
 // ---------- panels ----------
+function countUp(el, from, to) {
+  if (calm() || from === null || from === to) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const tick = (t) => {
+    const k = Math.min(1, (t - t0) / 1200);
+    el.textContent = Math.round(from + (to - from) * k);
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+const ENTRY_TEXT = { free: "visa-free", voa: "visa on arrival", eta: "online authorisation" };
 const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
 function cypherBox(results) {
   const ms = results.reduce((s, r) => s + r.ms, 0);
@@ -208,33 +233,54 @@ async function run() {
     const missing = members.filter((m) => !homes.rows.some((h) => h.name === m.name));
     drawHomes(homes.rows);
     const [ranked, all, block, unl] = [
-      await named("meet_ranked", { team: "web", top: 8 }),
+      await named("meet_ranked", { team: "web", top: 6 }),
       await named("meet", { team: "web" }),
       await named("blockers", { team: "web" }),
-      await named("unlock", { team: "web", limit: 3 }),
+      await named("unlock", { team: "web", limit: 50 }),
     ];
-    cities = ranked.rows;
     meetSet = new Set(all.rows.map((r) => r.code));
+    newSet = lastMeetCount === null ? new Set() : new Set([...meetSet].filter((c) => !lastMeetSet.has(c)));
     blockSet = new Set(block.rows.flatMap((r) => r.blocked));
     paintLand();
-    drawCities();
-
     const worst = block.rows[0];
     $("#p-meet").innerHTML = `<h3>Where you can meet</h3>
       ${missing.length ? `<p class="error">Unknown home airport for ${missing.map((m) => esc(m.name)).join(", ")}. Use a 3-letter IATA code.</p>` : ""}
-      <p class="summary"><strong>${meetSet.size}</strong> countries let every one of you in without applying for a visa${
+      <p class="summary"><strong id="meet-n">${meetSet.size}</strong> countries let every one of you in without applying for a visa${
         lastMeetCount !== null && lastMeetCount !== meetSet.size ? ` (was ${lastMeetCount})` : ""}.
       ${worst && worst.blocked.length ? `${esc(worst.member)}'s passport closes ${worst.blocked.length} more that everyone else could enter.` : ""}</p>
-      <ol class="cities">${cities.map((c, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">
-        <span>${esc(c.city)}, ${esc(c.country)}</span><span class="km">${c.total_km.toLocaleString()} km</span></button></li>`).join("")}</ol>
-      ${cypherBox([ranked, all, block])}`;
-    $("#p-meet").querySelectorAll(".cities button").forEach((b) => (b.onclick = () => pickCity(cities[+b.dataset.i])));
-    lastMeetCount = meetSet.size;
+      <p class="empty" id="ranking">Routing everyone to the ${ranked.rows.length} closest…</p>`;
+    countUp($("#meet-n"), lastMeetCount, meetSet.size);
 
-    $("#p-unlock").innerHTML = `<h3>One visa away</h3>${unl.rows.length ? unl.rows.map((u) => `<div class="unlock">
-        <strong>${esc(u.member)} + ${esc(u.document)}</strong> opens ${u.adds.length} more
-        <div class="adds">${u.adds.slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div>
-        <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.document)}">Give ${esc(u.member)} a ${esc(u.document)} and re-plan</button></div>`).join("")
+    // rank the shortlist by everyone's total legal flight time (one route_pair per member and place).
+    // Progressive: the list shows at once, the closest place is drawn as soon as its routes are known,
+    // and the list re-sorts when every place is routed.
+    const names = members.map((m) => m.name).filter((n) => homes.rows.some((h) => h.name === n));
+    cities = ranked.rows;
+    const listHtml = () => `<ol class="cities">${cities.map((c, i) => `<li><button type="button" data-i="${i}" aria-pressed="${picked === c}">
+        <span>${esc(c.city)}, ${esc(c.country)}${c.stuck && c.stuck.length ? `<span class="stuck"> · no legal route for ${c.stuck.map(esc).join(", ")}</span>` : ""}</span>
+        <span class="km">${c.minutes === undefined ? "routing…" : `${hm(c.minutes)} in the air`}</span></button></li>`).join("")}</ol>`;
+    const showList = (extra = "") => {
+      $("#ranking").innerHTML = listHtml() + extra;
+      $("#ranking").querySelectorAll(".cities button").forEach((b) => (b.onclick = () => pickCity(cities[+b.dataset.i])));
+    };
+    $("#ranking").outerHTML = `<div id="ranking"></div>`;
+    drawCities();
+    showList();
+    lastMeetCount = meetSet.size;
+    lastMeetSet = meetSet;
+    // documents that open exactly the same countries for the same person become one suggestion
+    const groups = new Map();
+    for (const u of unl.rows) {
+      const key = u.member + "|" + [...u.adds].sort().join(",");
+      if (!groups.has(key)) groups.set(key, { member: u.member, docs: [], adds: u.adds });
+      groups.get(key).docs.push(u.document);
+    }
+    const sugg = [...groups.values()].sort((a, b) => b.adds.length - a.adds.length).slice(0, 3);
+    $("#p-unlock").innerHTML = `<h3>One visa away</h3>${sugg.length ? sugg.map((u) => `<div class="unlock">
+        <strong title="${esc(u.docs.join(", "))}">${esc(u.member)} + ${u.docs.slice(0, 2).map(esc).join(" or ")}${
+          u.docs.length > 2 ? ` or ${u.docs.length - 2} similar` : ""}</strong> opens ${u.adds.length} more
+        <div class="adds">${[...u.adds].sort().slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div>
+        <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.docs[0])}">Give ${esc(u.member)} a ${esc(u.docs[0])} and re-plan</button></div>`).join("")
       : `<p class="empty">No single document in the rule set adds a new meeting country for this team.</p>`}
       ${cypherBox([unl])}`;
     $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => {
@@ -243,7 +289,24 @@ async function run() {
       renderTeam();
       run();
     }));
-    if (cities[0]) pickCity(cities[0]);
+    const routing = [];
+    for (const [k, c] of ranked.rows.entries()) {
+      c.routes = {};
+      for (const n of names) {
+        const r = await named("route_pair", { team: "web", person: n, dest: c.airport });
+        routing.push(r);
+        c.routes[n] = r.rows[0] || { legal: null, fastest: null };
+      }
+      c.stuck = names.filter((n) => !c.routes[n].legal);
+      c.minutes = names.reduce((t, n) => t + (c.routes[n].legal ? c.routes[n].legal.minutes : 0), 0);
+      if (k === 0) await pickCity(c);  // draw the closest place before routing the rest (one worker, FIFO)
+      showList();
+    }
+    const first = cities[0];
+    cities = [...ranked.rows].sort((a, b) => a.stuck.length - b.stuck.length || a.minutes - b.minutes);
+    drawCities();
+    showList(cypherBox([ranked, all, block, ...routing]));
+    if (cities[0] !== first) pickCity(cities[0]);
   } catch (e) {
     $("#p-meet").innerHTML = `<h3>Where you can meet</h3><p class="error">${esc(e.message)}</p>`;
   } finally {
@@ -264,38 +327,41 @@ async function pickCity(c) {
   const results = [];
   const names = (await cypher(`MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name`,
     { team: "web" })).rows.map((r) => r.name);
+  let t = 0;  // animation clock: refused arcs first, then the legal reroute
   for (const name of names) {
     if (picked !== c) return; // user picked another city meanwhile
-    const pair = await named("route_pair", { team: "web", person: name, dest: c.airport });
+    const pair = { rows: [c.routes && c.routes[name]] };
     const entry = await named("why", { team: "web", person: name, dest: c.code });
-    results.push(pair, entry);
+    results.push(entry);
     const div = document.createElement("div");
     div.className = "route";
     const { legal: L, fastest: F } = pair.rows[0] || {};
     const w = entry.rows[0];
-    const u = w && w.unlocks.find((x) => ["free", "voa", "eta"].includes(x.access));
-    const how = !w ? "" : w.citizen ? "citizen" : u && !["free", "voa", "eta"].includes(w.passport_rule)
-      ? `enters with a ${esc(u.document)}${u.days ? `, ${u.days} days` : ""}
-         · <a href="${esc(u.source)}" target="_blank" rel="noopener" title="${esc(u.quote)}">source</a>`
-      : `${esc(w.passport)} passport: ${({ free: "visa-free", voa: "visa on arrival", eta: "online authorisation" })[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} days` : ""}`;
+    const u = w && w.unlocks.find((x) => OK.includes(x.access));
+    const how = !w ? "" : w.citizen ? "citizen" : u && !OK.includes(w.passport_rule)
+      ? `enters with a ${esc(u.document)}${u.days ? `, ${u.days} days` : ""}${u.source
+        ? ` · <a href="${esc(u.source)}" target="_blank" rel="noopener" title="${esc(u.quote)}">source</a>` : " (issuing country)"}`
+      : `${esc(w.passport)} passport: ${ENTRY_TEXT[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} days` : ""}`;
     if (!L) {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="error">no legal route with up to two stops</span>`;
     } else {
-      drawArc(L.coords, false);
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="legs">${L.airports.join(" › ")}</span>
         <span class="time">${hm(L.minutes)}</span><div class="entry">${how}</div>`;
       if (F && F.airports.join() !== L.airports.join()) {
         const why = await named("blocked_layovers", { team: "web", person: name, airports: F.airports.slice(1, -1) });
         results.push(why);
-        drawArc(F.coords, true);
+        const stop = Math.max(...why.rows.map((b) => F.airports.indexOf(b.iata)));
+        const until = drawArc(F.coords.slice(0, stop + 1), true, true, t);  // the fastest path, cut at the refusal
         why.rows.forEach((b) => {
           const i = F.airports.indexOf(b.iata);
-          if (i > 0) markRefused(...F.coords[i]);
+          if (i > 0) markRefused(...F.coords[i], true, until);
           div.innerHTML += `<div class="stamp">Refused at ${esc(b.iata)}, ${esc(b.country)}: ${esc(b.reason)}
             ${b.source ? `· <a href="${esc(b.source)}" target="_blank" rel="noopener">source</a>` : ""}
             ${b.quote ? `<span class="quote">“${esc(b.quote)}”</span>` : ""}</div>`;
         });
+        t = until + 500;
       }
+      drawArc(L.coords, false, true, t);
     }
     $("#rlist").append(div);
   }
@@ -329,6 +395,10 @@ document.body.insertAdjacentHTML("beforeend", `<datalist id="airports">${airport
   `<option value="${a.i}">${esc(a.city)}</option>`).join("")}</datalist>`);
 drawMap();
 renderTeam();
-$("#steps").insertAdjacentHTML("beforeend", `<li><span>Ready</span><span>built in ${(loaded.ms / 1000).toFixed(1)} s</span><span></span></li>`);
-setTimeout(() => $("#loader").classList.add("done"), 700);
+const stats = (await cypher(`MATCH ()-[f:FLIGHT]->() WITH count(f) AS flights
+  MATCH ()-[r:UNLOCKS|TRANSIT_VISA]->() WHERE r.source_url IS NOT NULL RETURN flights, count(r) AS rules`)).rows[0];
+$("#loader").classList.add("done");
+$("#built").textContent = `Graph built in your browser by Relate (WASM): ${stats.flights.toLocaleString()} flights, ` +
+  `${stats.rules.toLocaleString()} cited rules, ${(loaded.ms / 1000).toFixed(1)} s`;
 $("#run").disabled = false;
+run();  // show the default team's answer straight away
