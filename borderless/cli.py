@@ -26,15 +26,14 @@ def plan(db, team_name, top):
     members = [r["name"] for r in db.execute(
         "MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name", {"t": team_name})]
     for m in members:
-        legal = Q.route(db, m, dest["airport"], k=1)
-        fastest = Q.route(db, m, dest["airport"], k=1, legal=False)
-        if not legal:
+        pair = Q.route_pair(db, m, dest["airport"])
+        r, fastest = pair["legal"], pair["fastest"]
+        if not r:
             print(f"  {m}: no legal route with up to 2 stops")
             continue
-        r = legal[0]
         print(f"  {m}: {' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
-        if fastest and fastest[0]["airports"] != r["airports"]:
-            for b in Q.blocked_layovers(db, m, fastest[0]["airports"][1:-1]):
+        if fastest and fastest["airports"] != r["airports"]:
+            for b in Q.blocked_layovers(db, m, fastest["airports"][1:-1]):
                 print(f"      avoided {b['iata']} ({b['country']}): {b['reason']} — {b['source']}")
     print("\nOne document that would open the most new meeting countries:")
     for u in Q.unlock(db, team_name, 3):

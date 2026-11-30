@@ -249,12 +249,11 @@ async function pickCity(c) {
     { team: "web" })).rows.map((r) => r.name);
   for (const name of names) {
     if (picked !== c) return; // user picked another city meanwhile
-    const legal = await named("route", { person: name, dest: c.airport, k: 1, legal: true });
-    const fastest = await named("route", { person: name, dest: c.airport, k: 1, legal: false });
-    results.push(legal, fastest);
+    const pair = await named("route_pair", { person: name, dest: c.airport });
+    results.push(pair);
     const div = document.createElement("div");
     div.className = "route";
-    const L = legal.rows[0], F = fastest.rows[0];
+    const { legal: L, fastest: F } = pair.rows[0] || {};
     if (!L) {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="error">no legal route with up to two stops</span>`;
     } else {

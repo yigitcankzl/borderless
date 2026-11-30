@@ -53,6 +53,13 @@ def test_route_avoids_transit_visa_and_no_sterile_transit():
     assert Q.route(world(["US visa"]), "Bob", "MMM")[0]["airports"] == ["BBB", "HHH", "MMM"]
 
 
+def test_route_pair_flags_the_trap():
+    pair = Q.route_pair(world(), "Bob", "MMM")
+    assert pair["fastest"]["airports"] == ["BBB", "HHH", "MMM"] and not pair["fastest"]["legal"]
+    assert pair["legal"] is None
+    assert Q.route_pair(world(["US visa"]), "Bob", "MMM")["legal"]["airports"] == ["BBB", "HHH", "MMM"]
+
+
 def test_why_cites_the_rule():
     w = Q.why(world(["US visa"]), "Bob", "MM")
     assert w["passport_rule"] == "required" and w["unlocks"][0]["source"] == "https://mm.gov"

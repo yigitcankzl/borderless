@@ -92,6 +92,30 @@ WITH path, reduce(m = 0, f IN relationships(path) | m + f.minutes) + 90 * (lengt
 RETURN [n IN nodes(path) | n.iata] AS airports, [n IN nodes(path) | [n.lat, n.lon]] AS coords, minutes
 ORDER BY minutes LIMIT $k""",
 
+    # Both answers in one enumeration: the fastest path overall and the fastest legal one.
+    # If they differ, the fastest one has a layover this person would be refused at.
+    "route_pair": f"""MATCH (p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
+MATCH (p)-[:CITIZEN_OF]->(pc:Country)
+CALL (a, b) {{
+  MATCH path = (a)-[:FLIGHT]->(b) RETURN path
+  UNION
+  MATCH path = (a)-[:FLIGHT]->(:Airport)-[:FLIGHT]->(b) RETURN path
+  UNION
+  MATCH path = (a)-[:FLIGHT]->(x:Airport)-[:FLIGHT]->(y:Airport)-[:FLIGHT]->(b)
+  WHERE x.degree >= 60 AND y.degree >= 60 RETURN path
+}}
+WITH p, pc, path, reduce(m = 0, f IN relationships(path) | m + f.minutes) + 90 * (length(path) - 1) AS minutes,
+     all(x IN nodes(path)[1..-1] WHERE NOT EXISTS {{
+       MATCH (x)-[:IN]->(hub:Country)
+       WHERE EXISTS {{ MATCH (pc)-[t:TRANSIT_VISA]->(hub)
+                       WHERE NOT any(k IN t.exempt WHERE EXISTS {{ (p)-[:HOLDS]->(:Document {{kind: k}}) }}) }}
+          OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
+     }}) AS legal
+ORDER BY minutes
+WITH collect({{airports: [n IN nodes(path) | n.iata], coords: [n IN nodes(path) | [n.lat, n.lon]],
+               minutes: minutes, legal: legal}}) AS paths
+RETURN head(paths) AS fastest, head([x IN paths WHERE x.legal]) AS legal""",
+
     # Why a layover is refused for this person: the rule edge and its source.
     "blocked_layovers": f"""MATCH (p:Person {{name: $person}})-[:CITIZEN_OF]->(pc:Country)
 UNWIND $airports AS iata MATCH (:Airport {{iata: iata}})-[:IN]->(hub:Country)
@@ -151,3 +175,7 @@ def blocked_layovers(db, person, airports):
 
 def why(db, person, country_code):
     return run(db, "why", person=person, dest=country_code)[0]
+
+
+def route_pair(db, person, dest_iata):
+    return run(db, "route_pair", person=person, dest=dest_iata)[0]
