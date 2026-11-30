@@ -1,3 +1,0 @@
-[console_scripts]
-borderless = borderless.cli:main
-borderless-mcp = borderless.mcp_server:main

@@ -87,9 +87,22 @@ def test_same_name_in_two_teams_stays_separate():
     assert Q.route(db, "t", "Bob", "MMM") == []
 
 
+def test_evisa_unlock_does_not_count_as_no_visa():
+    db = world(["UK visa"])
+    db.execute("""MATCH (m:Country {code:'MM'}) MERGE (doc:Document {kind:'UK visa'}) CREATE (doc)-[:UNLOCKS
+                  {passports: [], access:'evisa', source_url:'https://mm.gov/e'}]->(m)""")
+    assert Q.meet(db, "t") == []  # Bob would still have to apply for an e-visa
+    w = Q.why(db, "t", "Bob", "MM")
+    assert not w["can_enter"] and w["unlocks"][0]["access"] == "evisa"
+    db2 = world()
+    db2.execute("""MATCH (m:Country {code:'MM'}) CREATE (:Document {kind:'UK visa'})-[:UNLOCKS
+                   {passports: [], access:'evisa'}]->(m)""")
+    assert all(r["document"] != "UK visa" for r in Q.unlock(db2, "t"))
+
+
 def test_why_cites_the_rule():
     w = Q.why(world(["US visa"]), "t", "Bob", "MM")
-    assert w["passport_rule"] == "required" and w["unlocks"][0]["source"] == "https://mm.gov"
+    assert w["passport_rule"] == "required" and w["unlocks"][0]["source"] == "https://mm.gov" and w["can_enter"]
 
 
 if __name__ == "__main__":

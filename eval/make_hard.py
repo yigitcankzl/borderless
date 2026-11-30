@@ -65,7 +65,7 @@ def main():
     for pp, holds, dest in ENTER:
         team([(pp, holds)])
         w = Q.why(db, "h", "m0", dest)
-        ok = w["passport_rule"] in Q.OK or bool(w["unlocks"])
+        ok = w["can_enter"]
         qs.append({"id": f"hard-enter-{pp}-{dest}-{holds[0].split()[0]}", "kind": "enter", "passport": pp,
                    "holds": holds, "country": dest,
                    "question": f"A {NAME[pp]} citizen holds {holds_text(holds)}. Can they enter {COUNTRY[dest]} as a "

@@ -273,9 +273,10 @@ async function pickCity(c) {
     div.className = "route";
     const { legal: L, fastest: F } = pair.rows[0] || {};
     const w = entry.rows[0];
-    const how = !w ? "" : w.citizen ? "citizen" : w.unlocks.length
-      ? `enters with a ${esc(w.unlocks[0].document)}${w.unlocks[0].days ? `, ${w.unlocks[0].days} days` : ""}
-         · <a href="${esc(w.unlocks[0].source)}" target="_blank" rel="noopener" title="${esc(w.unlocks[0].quote)}">source</a>`
+    const u = w && w.unlocks.find((x) => ["free", "voa", "eta"].includes(x.access));
+    const how = !w ? "" : w.citizen ? "citizen" : u && !["free", "voa", "eta"].includes(w.passport_rule)
+      ? `enters with a ${esc(u.document)}${u.days ? `, ${u.days} days` : ""}
+         · <a href="${esc(u.source)}" target="_blank" rel="noopener" title="${esc(u.quote)}">source</a>`
       : `${esc(w.passport)} passport: ${({ free: "visa-free", voa: "visa on arrival", eta: "online authorisation" })[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} days` : ""}`;
     if (!L) {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="error">no legal route with up to two stops</span>`;

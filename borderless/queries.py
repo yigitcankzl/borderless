@@ -13,7 +13,7 @@ _CAN_ENTER = """(
   EXISTS {{ ({p})-[:CITIZEN_OF]->({d}) }}
   OR EXISTS {{ ({p})-[:CITIZEN_OF]->(:Country)-[{p}_e:ENTRY]->({d}) WHERE {p}_e.access IN $ok }}
   OR EXISTS {{ ({p})-[:CITIZEN_OF]->({p}_pc:Country), ({p})-[:HOLDS]->(:Document)-[{p}_u:UNLOCKS]->({d})
-              WHERE size({p}_u.passports) = 0 OR {p}_pc.code IN {p}_u.passports }}
+              WHERE {p}_u.access IN $ok AND (size({p}_u.passports) = 0 OR {p}_pc.code IN {p}_u.passports) }}
 )"""
 
 
@@ -65,7 +65,7 @@ WITH collect(p) AS members
 UNWIND members AS m
 MATCH (m)-[:CITIZEN_OF]->(pc:Country)
 MATCH (doc:Document)-[u:UNLOCKS]->(d:Country)
-WHERE NOT (m)-[:HOLDS]->(doc) AND (size(u.passports) = 0 OR pc.code IN u.passports)
+WHERE NOT (m)-[:HOLDS]->(doc) AND u.access IN $ok AND (size(u.passports) = 0 OR pc.code IN u.passports)
   AND NOT {_can('m', 'd')} AND all(o IN members WHERE o = m OR {_can('o', 'd')})
 RETURN m.name AS member, doc.kind AS document, collect(DISTINCT d.name) AS adds
 ORDER BY size(adds) DESC LIMIT $limit""",
@@ -149,10 +149,13 @@ RETURN DISTINCT iata, hub.name AS country,
 OPTIONAL MATCH (pc)-[e:ENTRY]->(d)
 OPTIONAL MATCH (p)-[:HOLDS]->(doc:Document)-[u:UNLOCKS]->(d)
   WHERE size(u.passports) = 0 OR pc.code IN u.passports
+WITH pc, d, e, collect(CASE WHEN doc IS NULL THEN NULL ELSE {document: doc.kind, access: u.access, days: u.days,
+               conditions: u.conditions, source: u.source_url, quote: u.quote} END) AS unlocks
+// `can_enter` uses the same rule as every other query: no visa application needed ($ok access only);
+// unlocks that still need an e-visa are listed but do not count
 RETURN pc.name AS passport, d.name AS destination, pc = d AS citizen, e.access AS passport_rule,
-       e.days AS passport_days,
-       collect(CASE WHEN doc IS NULL THEN NULL ELSE {document: doc.kind, access: u.access, days: u.days,
-               conditions: u.conditions, source: u.source_url, quote: u.quote} END) AS unlocks""",
+       e.days AS passport_days, unlocks,
+       pc = d OR coalesce(e.access IN $ok, false) OR any(x IN unlocks WHERE x.access IN $ok) AS can_enter""",
 }
 
 
@@ -198,3 +201,32 @@ def why(db, team, person, country_code):
 def route_pair(db, team, person, dest_iata):
     rows = run(db, "route_pair", team=team, person=person, dest=dest_iata)
     return rows[0] if rows else {"fastest": None, "legal": None}  # no flight path at all
+
+
+def members(db, team):
+    return [r["name"] for r in db.execute(
+        "MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name", {"t": team})]
+
+
+def meet_by_flight_time(db, team, shortlist=6):
+    """Re-rank the closest meeting places by everyone's total *legal* flight time.
+    ponytail: only the `shortlist` closest by distance are routed (each needs one route_pair per member);
+    places where someone has no legal route within two stops drop to the end."""
+    out = []
+    for c in meet_ranked(db, team, shortlist):
+        routes = {m: route_pair(db, team, m, c["airport"]) for m in members(db, team)}
+        stuck = [m for m, r in routes.items() if not r["legal"]]
+        minutes = sum(r["legal"]["minutes"] for r in routes.values() if r["legal"])
+        out.append({**c, "total_minutes": minutes, "no_legal_route": stuck, "routes": routes})
+    return sorted(out, key=lambda c: (len(c["no_legal_route"]), c["total_minutes"]))
+
+
+def unlock_merged(db, team, limit=3):
+    """unlock(), with documents that open exactly the same countries for the same member merged
+    ("Schengen visa or US visa")."""
+    groups = {}
+    for u in unlock(db, team, 50):
+        key = (u["member"], tuple(sorted(u["adds"])))
+        groups.setdefault(key, []).append(u["document"])
+    merged = [{"member": m, "documents": docs, "adds": list(adds)} for (m, adds), docs in groups.items()]
+    return sorted(merged, key=lambda u: -len(u["adds"]))[:limit]

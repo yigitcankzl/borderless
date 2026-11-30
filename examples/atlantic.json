@@ -1,0 +1,10 @@
+{
+  "name": "atlantic",
+  "members": [
+    {"name": "Ayse", "passport": "TR", "home": "IST", "holds": ["US visa"]},
+    {"name": "Kofi", "passport": "GH", "home": "ACC"},
+    {"name": "Maria", "passport": "CO", "home": "BOG"},
+    {"name": "Juan", "passport": "MX", "home": "MEX"},
+    {"name": "Anna", "passport": "DE", "home": "BER"}
+  ]
+}

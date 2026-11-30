@@ -1,7 +1,7 @@
 """Borderless MCP server: lets an AI agent plan a mixed-passport meetup on the Relate graph instead of
 guessing visa rules. Every tool answers from the graph and returns the source of each rule it used.
 
-Run: `borderless-mcp` (stdio). Store: $BORDERLESS_STORE or data/borderless.rl.
+Run: `borderless-mcp` (stdio). Store: $BORDERLESS_STORE or a working copy of data/borderless.rl.
 """
 import asyncio
 import os
@@ -11,7 +11,7 @@ import relate
 from mcp.server.mcpserver import MCPServer
 
 from . import queries as Q
-from .build import STORE
+from .build import working_store
 
 DOCUMENTS = ["US visa", "US green card", "Schengen visa", "Schengen residence permit", "UK visa",
              "UK residence permit", "Canada visa", "Canada PR", "Japan visa", "Australia visa", "Ireland visa",
@@ -33,7 +33,7 @@ _db = None
 def db():
     global _db
     if _db is None:
-        _db = relate.connect(os.environ.get("BORDERLESS_STORE", str(STORE)))
+        _db = relate.connect(os.environ.get("BORDERLESS_STORE") or str(working_store()))
     return _db
 
 

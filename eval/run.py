@@ -35,7 +35,7 @@ def graph_answer(db, q):
                                                   "holds": q["holds"]}]})
     if q["kind"] == "enter":
         w = Q.why(db, "eval", "x", q["country"])
-        ok = w["citizen"] or w["passport_rule"] in Q.OK or bool(w["unlocks"])
+        ok = w["can_enter"]
         return ("yes" if ok else "no"), w
     refused = Q.blocked_layovers(db, "eval", "x", [q["airport"]])
     return ("no" if refused else "yes"), refused

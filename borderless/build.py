@@ -8,6 +8,7 @@ Sources (downloaded by scripts/fetch_data.sh into data/raw/):
 import csv
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -16,7 +17,16 @@ import relate
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 RULES = ROOT / "rules"
-STORE = ROOT / "data" / "borderless.rl"
+STORE = ROOT / "data" / "borderless.rl"   # committed, rebuilt only by `borderless build`
+WORK = ROOT / "data" / "work.rl"          # git-ignored copy the CLI and MCP server read and write
+
+
+def working_store():
+    """Path of the working copy, created from the committed store on first use, so running the
+    CLI or the MCP server never modifies the committed file."""
+    if not WORK.exists():
+        shutil.copy(STORE, WORK)
+    return WORK
 
 # passport-index "Requirement" values -> (access, days)
 ACCESS = {"visa free": "free", "visa on arrival": "voa", "eta": "eta", "e-visa": "evisa",
@@ -50,8 +60,20 @@ def split(s):
     return [x.strip() for x in (s or "").split(";") if x.strip()]
 
 
+SCHENGEN = "AT BE BG CH CZ DE DK EE ES FI FR GR HR HU IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK".split()
+ISSUER = {"US visa": ["US"], "US green card": ["US"], "UK visa": ["GB"], "UK residence permit": ["GB"],
+          "Canada visa": ["CA"], "Canada PR": ["CA"], "Japan visa": ["JP"], "Australia visa": ["AU"],
+          "Ireland visa": ["IE"], "Schengen visa": SCHENGEN, "Schengen residence permit": SCHENGEN}
+# ponytail: "GCC residence permit" has no single issuer, so it gets no issuer edge
+
+
 def load_rules(db):
     """Curated, cited rules. Each edge keeps its source URL and a verbatim quote."""
+    # A held visa/permit admits its holder to the country (or area) that issued it.
+    db.execute("""UNWIND $rows AS r MATCH (c:Country {code: r.code}) MERGE (doc:Document {kind: r.doc})
+        CREATE (doc)-[:UNLOCKS {passports: [], access: 'free', days: null, conditions: 'issued by this country',
+            source_url: null, source_type: 'issuer', quote: null, checked_on: null}]->(c)""",
+               {"rows": [{"doc": d, "code": c} for d, cs in ISSUER.items() for c in cs]})
     unlocks = [{**r, "passports": [] if r["passports"].strip() == "*" else split(r["passports"]),
                 "days": int(r["days"]) if r["days"].strip().isdigit() else None}
                for r in read_rules("unlocks.csv")]
@@ -115,8 +137,14 @@ def build(store=STORE):
         MATCH (a:Airport) WITH countries, count(a) AS airports
         MATCH ()-[e:ENTRY]->() WITH countries, airports, count(e) AS entry_rules
         MATCH ()-[f:FLIGHT]->() RETURN countries, airports, entry_rules, count(f) AS flights""")
+    counts = list(counts)[0]
+    from .queries import load_team  # the committed store ships with the README's example teams
+    for example in sorted((ROOT / "examples").glob("*.json")):
+        load_team(db, json.load(open(example)))
     db.close()
-    return list(counts)[0]
+    if WORK.exists():
+        os.remove(WORK)  # next CLI call starts from the fresh store
+    return counts
 
 
 if __name__ == "__main__":
