@@ -187,14 +187,23 @@ function drawArc(coords, bad, animate = true, delay = 0) {
   return delay + 900;
 }
 
-function markRefused(lat, lon, keep = true, delay = 0) {
-  if (keep) refusedData.push([lat, lon]);
+function markRefused(lat, lon, keep = true, delay = 0, label = "") {
+  if (keep) refusedData.push([lat, lon, label]);
   const [x, y] = xy(lat, lon);
   const g = gArcs.append("g").attr("transform", `translate(${x},${y})`).attr("class", "refused");
   if (keep && !calm()) g.style("opacity", 0).transition().delay(delay).duration(1).style("opacity", 1)
     .on("end", () => g.classed("drop", true));
   g.append("line").attr("class", "refused-mark").attr("x1", -5).attr("y1", -5).attr("x2", 5).attr("y2", 5);
   g.append("line").attr("class", "refused-mark").attr("x1", -5).attr("y1", 5).attr("x2", 5).attr("y2", -5);
+  if (label) g.append("text").attr("class", "refused-label").attr("x", 9).attr("y", -7).text(label);
+}
+
+const NST_DOC = { "United States": "US visa", Canada: "Canada visa", Australia: "Australia visa" };
+function giveDoc(member, doc) {
+  const m = team.find((x) => x.name === member);
+  if (m && !m.holds.includes(doc)) m.holds.push(doc);
+  renderTeam();
+  run();
 }
 
 // ---------- caption under the app window ----------
@@ -222,11 +231,13 @@ const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
 function cypherBox(results) {
   const ms = results.reduce((s, r) => s + r.ms, 0);
   const text = [...new Set(results.map((r) => r.cypher))].join("\n\n// ---\n\n");
-  return `<details class="cypher"><summary>Cypher behind this answer · ${Math.round(ms)} ms in Relate</summary><pre>${esc(text)}</pre></details>`;
+  return `<details class="cypher"><summary>Cypher behind this answer · ${results.length} ${results.length === 1 ? "query" : "queries"}, ` +
+    `${Math.round(ms)} ms in Relate</summary><pre>${esc(text)}</pre></details>`;
 }
 
 async function run() {
   $("#run").disabled = true;
+  $("#run").textContent = "Planning…";
   $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3><p class="empty">Asking the graph…</p>`;
   $("#p-routes").innerHTML = `<h3>${STEP[2]}How everyone gets there</h3><p class="empty">Pick a city to plan each person's route.</p>`;
   $("#p-unlock").innerHTML = `<h3>${STEP[3]}One visa away</h3><p class="empty">Asking the graph…</p>`;
@@ -295,12 +306,7 @@ async function run() {
         <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.docs[0])}">Give ${esc(u.member)} a ${esc(u.docs[0])} and re-plan</button></div>`).join("")
       : `<p class="empty">No single document in the rule set adds a new meeting country for this team.</p>`}
       ${cypherBox([unl])}`;
-    $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => {
-      const m = team.find((x) => x.name === b.dataset.member);
-      if (m && !m.holds.includes(b.dataset.doc)) m.holds.push(b.dataset.doc);
-      renderTeam();
-      run();
-    }));
+    $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => giveDoc(b.dataset.member, b.dataset.doc)));
     const routing = [];
     for (const [k, c] of ranked.rows.entries()) {
       c.routes = {};
@@ -324,6 +330,8 @@ async function run() {
     $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3><p class="error">${esc(e.message)}</p>`;
   } finally {
     $("#run").disabled = false;
+    $("#run").textContent = "Find where we can meet";
+    drawSchema();  // live counts now include this team's Person/Team nodes
   }
 }
 
@@ -372,20 +380,27 @@ async function pickCity(c) {
         const until = drawArc(F.coords.slice(0, stop + 1), true, true, t);  // the fastest path, cut at the refusal
         why.rows.forEach((b) => {
           const i = F.airports.indexOf(b.iata);
-          if (i > 0) markRefused(...F.coords[i], true, until);
+          if (i > 0) markRefused(...F.coords[i], true, until, `REFUSED · ${b.iata}`);
           const rule = b.reason === "airport transit visa required"
             ? gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"), gr("TRANSIT_VISA", false, "bad"), gn(b.country, "c bad"), gr("IN", true), gn(b.iata, "a"))
             : gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"), `<span class="gr bad">✕ no entry →</span>`,
                 gn(`${b.country} {no_sterile_transit}`, "c bad"), gr("IN", true), gn(b.iata, "a"));
+          // the one document that would make this connection legal: an exempting one, or entry to a no-airside hub
+          const held = (team.find((m) => m.name === name) || {}).holds || [];
+          const fix = [...(b.exempt || []), NST_DOC[b.country]].find((d) => d && DOCS.includes(d) && !held.includes(d));
           div.innerHTML += `<div class="stamp">Refused at ${esc(b.iata)}, ${esc(b.country)}: ${esc(b.reason)}${rule}
             ${b.source ? `· <a href="${esc(b.source)}" target="_blank" rel="noopener">source</a>` : ""}
-            ${b.quote ? `<span class="quote">“${esc(b.quote)}”</span>` : ""}</div>`;
+            ${b.quote ? `<span class="quote">“${esc(b.quote)}”</span>` : ""}
+            <span class="cost">Fastest ${esc(F.airports.join(" › "))} ${hm(F.minutes)} is refused; legal route
+              ${hm(L.minutes)} (+${hm(L.minutes - F.minutes)}).</span>
+            ${fix ? `<button type="button" class="try fix" data-member="${esc(name)}" data-doc="${esc(fix)}">Fix it: give ${esc(name)} a ${esc(fix)} and re-plan</button>` : ""}</div>`;
         });
         t = until + 500;
         refusals.push(`${name} at ${why.rows.map((b) => b.iata).join(", ")}`);
       }
       drawArc(L.coords, false, true, t);
     }
+    div.querySelectorAll(".fix").forEach((btn) => (btn.onclick = () => giveDoc(btn.dataset.member, btn.dataset.doc)));
     $("#rlist").append(div);
   }
   if (picked !== c) return;
@@ -623,7 +638,7 @@ addEventListener("resize", () => {
   if (!world) return;
   drawMap(); paintLand(); drawHomes(homesData); drawCities();
   arcsData.forEach((a) => drawArc(a.coords, a.bad, false));
-  refusedData.forEach(([lat, lon]) => markRefused(lat, lon, false));
+  refusedData.forEach(([lat, lon, label]) => markRefused(lat, lon, false, 0, label));
 });
 
 const [topo, isoData, loaded] = await Promise.all([

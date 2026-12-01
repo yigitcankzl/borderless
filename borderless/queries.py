@@ -144,7 +144,8 @@ OPTIONAL MATCH (pc)-[t:TRANSIT_VISA]->(hub)
 WITH p, iata, hub, t WHERE t IS NOT NULL OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
 RETURN DISTINCT iata, hub.name AS country,
        CASE WHEN t IS NOT NULL THEN 'airport transit visa required' ELSE hub.transit_rule END AS reason,
-       coalesce(t.source_url, hub.transit_source) AS source, coalesce(t.quote, hub.transit_quote) AS quote""",
+       coalesce(t.source_url, hub.transit_source) AS source, coalesce(t.quote, hub.transit_quote) AS quote,
+       coalesce(t.exempt, []) AS exempt""",
 
     # How (or whether) a person may enter a country, with the rule edges that decide it.
     "why": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})

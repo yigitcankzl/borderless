@@ -91,7 +91,19 @@ def list_documents() -> list[str]:
     return DOCUMENTS
 
 
+def _missing(team, person=None):
+    """An error dict when the team (or the person in it) doesn't exist; None otherwise."""
+    names = Q.members(db(), team)
+    if not names:
+        return {"error": f"no team {team!r}; call set_team first"}
+    if person is not None and person not in names:
+        return {"error": f"no member {person!r} in team {team!r}; members: {names}"}
+    return None
+
+
 def _where_can_we_meet(team, top):
+    if err := _missing(team):
+        return err
     everyone = Q.meet(db(), team)
     return {"countries_everyone_can_enter": [f"{r['name']} ({r['code']})" for r in everyone],
             "count": len(everyone),
@@ -100,6 +112,8 @@ def _where_can_we_meet(team, top):
 
 
 def _plan_route(team, person, airport):
+    if err := _missing(team, person):
+        return err
     pair = Q.route_pair(db(), team, person, airport.upper())
     out = {"legal": _no_coords(pair["legal"]), "fastest": _no_coords(pair["fastest"])}
     if pair["fastest"] and pair["fastest"] != pair["legal"]:
@@ -108,11 +122,17 @@ def _plan_route(team, person, airport):
 
 
 def _can_transit(team, person, airport):
+    if err := _missing(team, person):
+        return err
+    if not list(db().execute("MATCH (a:Airport {iata: $i}) RETURN a.iata", {"i": airport.upper()})):
+        return {"error": f"unknown airport {airport!r}; use an IATA code"}
     refused = Q.blocked_layovers(db(), team, person, [airport.upper()])
     return {"airport": airport.upper(), "allowed": not refused, "refused_because": refused}
 
 
 def _best_visa_to_get(team, limit):
+    if err := _missing(team):
+        return [err]
     return Q.unlock(db(), team, limit)
 
 

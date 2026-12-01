@@ -429,3 +429,8 @@ section.numbers { padding: 120px 0; }
 .ev-row:hover .tip, .ev-row:focus .tip { display: block; }
 .ev-row .tip b { color: var(--glow); }
 @media (prefers-reduced-motion: reduce) { .ev-bar .fill { transition: none; } }
+.refused-label { font: 700 11px var(--sans); fill: var(--refused); paint-order: stroke; stroke: var(--paper); stroke-width: 4px; letter-spacing: .04em; }
+.stamp .cost { display: block; margin-top: 6px; color: var(--ink); font-size: 13px; }
+.stamp .fix { display: block; margin-top: 8px; color: #fff; background: var(--ok); border-color: var(--ok); }
+.hero-stat { margin: 24px 0 0; }
+button.primary:disabled { opacity: .8; }

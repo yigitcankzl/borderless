@@ -29,6 +29,7 @@
 <section class="wrap hero">
   <p class="kicker">Borderless, a meeting planner for teams with mixed passports.</p>
   <h1>Five passports.<br>One place to meet.</h1>
+  <a class="hero-stat" id="hero-stat" href="#numbers" hidden></a>
   <p class="sub">Add who's coming and the visas they already hold. Borderless finds every country all of you can
     enter, routes each person around layovers that would refuse them, and names the one visa that opens the most.</p>
   <div class="cta">
@@ -36,7 +37,6 @@
     <a class="pill line" href="https://github.com/yigitcankzl/borderless">View the source</a>
   </div>
   <p class="meta">Free and open source. No account, no server: the Relate graph database runs in this tab as WebAssembly.</p>
-  <a class="hero-stat" id="hero-stat" href="#numbers" hidden></a>
 </section>
 
 <section class="stage-wrap" id="planner" aria-label="Planner">
@@ -240,8 +240,8 @@ pip install -e .        <span class="c"># in a clone of the repo</span>
     "command": ".venv/bin/borderless-mcp" } } }
 
 <span class="c"># tools the agent gets</span>
-set_team · where_can_we_meet · can_transit
-why_can_enter · plan_route · best_visa_to_get</pre>
+set_team · where_can_we_meet · can_transit · why_can_enter
+plan_route · best_visa_to_get · list_documents</pre>
       <p class="note">Questions with cited answers: <code>eval/large.jsonl</code> (made by <code>eval/make_large.py</code>).
         Every answer and every tool call: <code>eval/results-*.jsonl</code>, <code>eval/mcp-calls-*.jsonl</code>.
         Rerun: <code>python eval/run.py api --model … [--mcp]</code>, then <code>python eval/summary.py</code>.

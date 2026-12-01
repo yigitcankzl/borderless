@@ -4,6 +4,19 @@ Where can a team with mixed passports meet, and how does everyone get there lega
 
 ![Borderless: a refused layover at Atlanta and the legal route via Madrid](docs/screenshot.png)
 
+> **For judges, in 30 seconds**
+> - **Try it:** open the web demo (Relate runs in your browser as WebAssembly), or clone and run
+>   `borderless plan atlantic` (no key, no server; the 22 MB store is committed).
+> - **The moment:** Juan's fastest flight to Marrakech connects in Atlanta, and he would be refused at boarding
+>   (the US has no airside transit). Borderless shows that as a graph path with the rule's source, routes him
+>   via Madrid, and one click ("give Juan a US visa") makes the fast route legal.
+> - **Evidence:** on 200 questions, three open models answer 69% correctly from memory and 96% with the
+>   Borderless MCP tools. The expected answers come from this graph's cited rules, so we also checked a random
+>   30 against official pages by hand (see [Evaluation](#evaluation)).
+> - **Coverage:** passport rules for 199 passports × 241 destinations; hand-curated, cited rules for
+>   third-country visas at 40 destinations and airport-transit rules for 30 transit countries plus 5 no-airside-transit
+>   countries. Outside those, the passport rule alone decides.
+
 ## Use case
 
 A remote team, a conference line-up or a family has people on five passports. Picking a place to meet
@@ -21,7 +34,19 @@ is a graph problem nobody does by hand well:
 Borderless answers all three, and every answer is a path through a graph. Every curated rule edge
 (third-country unlocks, transit visas, no-sterile-transit hubs) carries its source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
 agents (an MCP server). On 200 visa and transit questions, three open models answer 69% correctly from
-memory and 95% with the Borderless MCP tools (see [Evaluation](#evaluation)).
+memory and 96% with the Borderless MCP tools (see [Evaluation](#evaluation) for how the answers were checked).
+
+## Why not an existing tool?
+
+| Tool | What it answers | What it does not |
+|---|---|---|
+| Timatic, Sherpa, VisaHQ, Passport Index | one passport × one destination | several passports at once; documents you already hold that unlock a third country; which layover on a real flight refuses you |
+| "Where can we go" passport comparers | countries every passport can enter | transit rules, flight paths, the one visa that opens the most |
+| Transit-visa checkers, flight-search layover filters | one passport at one airport, or airports you exclude by hand | finding the legal route for you, for a whole team, with the rule's source |
+| Visa-requirement MCP servers | passport-pair lookups for agents | held documents, transit, routing, "why" with a source |
+
+Borderless joins the three layers in one graph and one query per question: entry rules, the documents each
+person holds, and per-layover transit rules on actual flight paths. That join is what a table lookup can't do.
 
 ## How it uses Relate
 
@@ -48,15 +73,15 @@ memory and 95% with the Borderless MCP tools (see [Evaluation](#evaluation)).
 (:Team)<-[:MEMBER_OF]-(:Person)
 ```
 
-Every answer is one Cypher statement (`borderless/queries.py`, shared verbatim by the CLI, the MCP server
-and the browser via `web/queries.json`):
+Every check is one Cypher statement (`borderless/queries.py`, shared verbatim by the CLI, the MCP server
+and the browser via `web/queries.json`); ranking the best place runs the route query per member and place:
 
 | Question | Cypher idea |
 |---|---|
 | Where can we all meet? | countries `d` where `all(p IN members WHERE <p can enter d>)`; "can enter" = own passport, an `ENTRY` edge with no-visa access (visa-free, visa on arrival, online authorisation), or a held `Document` with such an `UNLOCKS` edge to `d`. Rules that still need an e-visa application are shown but don't count |
 | Who is blocking us? | per member, countries everyone else can enter but they cannot |
 | Which one visa would help most? | for each member × document not held, count countries only that member blocks and that document unlocks |
-| How does each person get there legally? | enumerates flight paths (direct, 1 stop, 2 stops via hub airports) with three `MATCH` branches in a `CALL` subquery, judges every distinct layover airport once against the person's `TRANSIT_VISA` edges (minus held exempt documents) and no-sterile-transit hubs they can't enter, and returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule |
+| How does each person get there legally? | enumerates flight paths (direct, 1 stop, 2 stops via hub airports) with three `MATCH` branches in a `CALL` subquery, judges every distinct layover airport once against the person's `TRANSIT_VISA` edges (minus held exempt documents) and no-sterile-transit hubs they can't enter, and returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule. We measured a quantified-path-pattern version (`(a) ((:Airport)-[:FLIGHT]->(y) WHERE y = b OR y.degree >= 60){1,3} (b)`): on 60 random trips it was 2.6× slower (40 s vs 15 s) and, because the hub filter then applies to every stop, it missed one-stop routes through smaller airports (4 of 60 got a longer legal route), so the legs are spelled out |
 | Which place is best? | the closest few (by distance) re-ranked by everyone's total legal flight time, from the route answers above |
 | Why? | the `ENTRY`/`UNLOCKS` edges that decide entry, with conditions, source and quote |
 
@@ -131,8 +156,10 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
 
 ## Where the data lives
 
-- `data/borderless.rl` — the Relate store (single file), including the two example teams. Rebuilt
-  deterministically by `borderless build`.
+- `data/borderless.rl` — the Relate store (single file), including the two example teams. Rebuilt by
+  `borderless build` from `rules/` and the raw files below (`fetch_data.sh` pulls their current version, so a
+  later download can differ). Opening it directly with the Python binding (`relate.connect`) rewrites the
+  file on close; the CLI, the MCP server and the eval scripts work on a copy, so explore a copy too.
 - `rules/unlocks.csv` — 305 third-country visa rules for 40 destinations (222 from official government
   pages, 83 from Wikipedia where the official page could not be opened), each with URL and quote.
   The build also adds 67 uncited "issuing country" edges (a US visa admits to the US, a Schengen visa
@@ -140,8 +167,8 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
 - `rules/transit.csv` — 556 airport-transit-visa rules, all from official pages: the Schengen common list
   (EU Visa Code Annex IV, as published by Spain's foreign ministry), national lists of 14 Schengen states
   from the European Commission's consolidated table (June 2026) plus Switzerland's SEM list, and the UK
-  Direct Airside Transit Visa list. Some rows (the EC table, the UK list) share one header quote for the
-  whole list rather than a quote naming the passport.
+  Direct Airside Transit Visa list. Most rows quote the list's header (10 distinct quotes across 556 rows),
+  because the official sources are lists of nationalities rather than a sentence per passport.
 - `rules/no_sterile_transit.csv` — countries where connecting requires entry permission (US, CA, AU, MX, NZ).
 - `web/graph.json`, `web/queries.json` — the browser export.
 - Raw inputs (downloaded by `scripts/fetch_data.sh`): passport rules from
@@ -150,7 +177,7 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
 
 ## By the numbers: how often is the fastest flight a trap?
 
-`python scripts/stats.py` asks the graph, for 12 passports: fly from the country's busiest airport to the busiest
+`python scripts/stats.py` (about 5 minutes) asks the graph, for 12 passports: fly from the country's busiest airport to the busiest
 airport of every country the passport can enter without a visa application. For each trip, `route_pair` (the same
 query the planner uses) returns the fastest itinerary with up to two stops and the fastest legal one. A trip is a
 trap when the fastest itinerary has a layover that refuses that passport. Output: `web/stats.json`, charted on the
@@ -270,7 +297,7 @@ the prompt goes to stdin). Bring your own model access; nothing in the core proj
 
 Relate 1.4 (embedded Python binding `relate-db`, single-file store; `@relate/relate-wasm` in a Web Worker;
 Cypher 25 `CALL` subqueries with `UNION` branches, `EXISTS`/`COUNT` subqueries, list predicates, `point.distance`),
-the MCP Python SDK, d3 + world-atlas for the map. Fonts: Archivo, Share Tech Mono.
+the MCP Python SDK, d3 + world-atlas for the map. Fonts: Inter, JetBrains Mono.
 
 AI use: built with Claude Code (code, research agents that collected and quoted the rules, an
 independent review panel). Every rule row was collected from a page the research agent opened, and its
