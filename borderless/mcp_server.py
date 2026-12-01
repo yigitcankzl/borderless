@@ -114,8 +114,17 @@ def _where_can_we_meet(team, top):
 def _plan_route(team, person, airport):
     if err := _missing(team, person):
         return err
+    dest = list(db().execute("MATCH (:Airport {iata: $i})-[:IN]->(c:Country) RETURN c.code AS code",
+                             {"i": airport.upper()}))
+    if not dest:
+        return {"error": f"unknown airport {airport!r}; use an IATA code"}
+    entry = Q.why(db(), team, person, dest[0]["code"])
     pair = Q.route_pair(db(), team, person, airport.upper())
-    out = {"legal": _no_coords(pair["legal"]), "fastest": _no_coords(pair["fastest"])}
+    # `legal` judges the layovers only; entry to the destination itself is `can_enter_destination`
+    out = {"can_enter_destination": entry["can_enter"], "destination_entry": entry,
+           "legal": _no_coords(pair["legal"]), "fastest": _no_coords(pair["fastest"])}
+    if pair["legal"]:
+        out["unchecked_layovers"] = Q.unchecked_layovers(db(), team, person, pair["legal"]["airports"][1:-1])
     if pair["fastest"] and pair["fastest"] != pair["legal"]:
         out["refused_layovers"] = Q.blocked_layovers(db(), team, person, pair["fastest"]["airports"][1:-1])
     return out
@@ -161,6 +170,9 @@ async def where_can_we_meet(team: str, top: int = 10) -> dict:
 @mcp.tool()
 async def plan_route(team: str, person: str, airport: str) -> dict:
     """Fastest flight route (up to 2 stops) for one member whose layovers never need a visa they lack.
+    `legal` covers the layovers only: check `can_enter_destination` (with `destination_entry`, the rule and
+    its source) before telling the member the trip works. `unchecked_layovers` lists layovers of the legal
+    route that no curated transit rule covers (airside transit assumed allowed there; say so).
     If the fastest route overall is not legal for them, it is returned too, with the refused layover,
     the rule, and its source."""
     return await on_db(_plan_route, team, person, airport)

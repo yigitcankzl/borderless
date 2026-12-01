@@ -35,6 +35,32 @@ def print_refusals(db, team_name, person, fastest, indent="      "):
             print(f"{indent}  would be legal with: {', '.join(b['fixes'])}")
 
 
+ACCESS = {"free": "visa free", "voa": "visa on arrival", "eta": "electronic travel authorisation",
+          "evisa": "e-visa (apply online first)", "required": "visa required", "banned": "no admission"}
+
+
+def print_why(person, w):
+    verdict = "can enter without applying for a visa" if w["can_enter"] else "needs a visa"
+    print(f"{person} ({w['passport']} passport) → {w['destination']}: {verdict}")
+    if w["citizen"]:
+        print("  citizen")
+    elif w["passport_rule"]:
+        days = f", {w['passport_days']} days" if w["passport_days"] else ""
+        print(f"  passport rule: {ACCESS.get(w['passport_rule'], w['passport_rule'])}{days} (Passport Index)")
+    for u in w["unlocks"]:
+        days = f", {u['days']} days" if u["days"] else ""
+        print(f"  with {u['document']}: {ACCESS.get(u['access'], u['access'])}{days}")
+        if u["conditions"]:
+            print(f"    conditions: {u['conditions']}")
+        print(f"    \"{u['quote']}\"\n    source: {u['source']}")
+
+
+def print_unchecked(db, team_name, person, route, indent="      "):
+    for u in Q.unchecked_layovers(db, team_name, person, route["airports"][1:-1]):
+        print(f"{indent}unchecked: layover at {u['iata']} ({u['country']}) has no curated transit rule; "
+              "airside transit assumed allowed, confirm with the airline")
+
+
 def plan(db, team_name, top):
     print(f"\n{len(Q.meet(db, team_name))} countries every member can enter without applying for a visa.")
     ranked = Q.meet_by_flight_time(db, team_name, shortlist=top)
@@ -52,6 +78,7 @@ def plan(db, team_name, top):
             print(f"  {m}: no legal route with up to 2 stops")
             continue
         print(f"  {m}: {' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
+        print_unchecked(db, team_name, m, r)
         if fastest and fastest["airports"] != r["airports"]:
             print_refusals(db, team_name, m, fastest)
     print("\nOne document that would open the most new meeting countries:")
@@ -111,23 +138,30 @@ def run(db, a):
             print(f"{c['city']}, {c['country']} ({c['airport']}) — {c['total_km']:,} km total")
     elif a.cmd == "blockers":
         for b in Q.blockers(db, a.team):
-            print(f"{b['member']}: blocks {len(b['blocked'])} countries the rest could enter")
+            n = len(b["blocked"])
+            print(f"{b['member']}: blocks {n} {'country' if n == 1 else 'countries'} the rest could enter")
     elif a.cmd == "unlock":
         for u in Q.unlock(db, a.team, a.top):
             print(f"{u['member']} + {u['document']}: +{len(u['adds'])} — {', '.join(u['adds'])}")
     elif a.cmd == "route":
-        if not list(db.execute("MATCH (a:Airport {iata: $i}) RETURN a.iata", {"i": a.airport.upper()})):
+        dest = list(db.execute("MATCH (:Airport {iata: $i})-[:IN]->(c:Country) RETURN c.code AS code, c.name AS name",
+                               {"i": a.airport.upper()}))
+        if not dest:
             raise LookupError(f"unknown airport {a.airport!r}; use an IATA code")
+        if not Q.why(db, a.team, a.person, dest[0]["code"])["can_enter"]:
+            print(f"note: {a.person} cannot enter {dest[0]['name']} without applying for a visa "
+                  f"(see `borderless why {a.team} {a.person} {dest[0]['code']}`); layovers judged below")
         rows = Q.route(db, a.team, a.person, a.airport.upper())
         for r in rows:
             print(f"{' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
+            print_unchecked(db, a.team, a.person, r, indent="  ")
         if not rows:
             print("no legal route with up to 2 stops")
         fastest = Q.route_pair(db, a.team, a.person, a.airport.upper())["fastest"]
         if fastest and (not rows or fastest["airports"] != rows[0]["airports"]):
             print_refusals(db, a.team, a.person, fastest, indent="")
     elif a.cmd == "why":
-        print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
+        print_why(a.person, Q.why(db, a.team, a.person, a.country.upper()))
     elif a.cmd == "plan":
         plan(db, a.team, a.top)
 

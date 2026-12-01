@@ -23,8 +23,9 @@ WORK = ROOT / "data" / "work.rl"          # git-ignored copy the CLI and MCP ser
 
 def working_store():
     """Path of the working copy, created from the committed store on first use, so running the
-    CLI or the MCP server never modifies the committed file."""
-    if not WORK.exists():
+    CLI or the MCP server never modifies the committed file. Refreshed when the committed store is newer
+    (after a pull or a rebuild); teams loaded into the old copy are dropped then."""
+    if not WORK.exists() or STORE.stat().st_mtime > WORK.stat().st_mtime:
         shutil.copy(STORE, WORK)
     return WORK
 

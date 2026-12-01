@@ -5,19 +5,30 @@ Where can a team with mixed passports meet, and how does everyone get there lega
 ![Borderless: a refused layover at Atlanta and the legal route via Madrid](docs/screenshot.png)
 
 > **For judges, in 30 seconds**
-> - **Try it:** open the web demo (Relate runs in your browser as WebAssembly), or clone and run
->   `borderless plan atlantic` (no key, no server; the 22 MB store is committed).
+> - **Try it:** open the web demo at **https://yigitcankzl.github.io/borderless/** (Relate runs in your browser
+>   as WebAssembly; no install), or clone and run `borderless plan atlantic` (no key, no server; the 22 MB store
+>   is committed).
 > - **The moment:** Juan's fastest flight to Marrakech connects in Atlanta, and he would be refused at boarding
 >   (the US has no airside transit). Borderless shows that as a graph path with the rule's source, routes him
 >   via Madrid, and one click ("give Juan a US visa") makes the fast route legal.
-> - **Evidence:** on 200 questions, three open models answer 71% correctly from memory and 96% with the
->   Borderless MCP tools, scored against this graph's own cited rules. Scored instead against an independent
->   agent that answered a seeded random 30 from official government pages only, they go from 60% to 90%
->   (the graph agrees with that agent on 23, disagrees on 1, and 6 hinge on a detail the question doesn't give;
->   see [Evaluation](#evaluation)).
-> - **Coverage:** passport rules for 199 passports × 241 destinations; hand-curated, cited rules for
+> - **Evidence:** scored against an independent agent that answered a random 30 questions from official
+>   government pages only, three open models go from 60% correct from memory to 90% with the Borderless MCP
+>   tools (the graph agrees with that agent on 23, disagrees on 1, 6 hinge on a detail the question doesn't give).
+>   On 200 questions scored for consistency with the graph's own cited rules: 71% → 96%.
+>   See [Evaluation](#evaluation).
+> - **Coverage:** passport rules for 199 passports × 199 countries (the graph also holds 42 territories without passport data); hand-curated, cited rules for
 >   third-country visas at 40 destinations and airport-transit rules for 30 transit countries plus 5 no-airside-transit
->   countries. Outside those, the passport rule alone decides.
+>   countries. Outside those, the passport rule alone decides. Routes say so: a layover in a
+>   country with no curated rule, that the traveller can't enter, is marked "unchecked".
+
+| Criterion | Where to look |
+|---|---|
+| Relate and connected context | [How it uses Relate](#how-it-uses-relate): rules, documents and sources are nodes; a refusal comes back from Cypher as a path; the same `queries.json` runs in the CLI, the MCP server and Relate WASM in the browser; `relate -d data/borderless.rl` opens the committed store |
+| Functionality and completeness | [Setup and run](#setup-and-run): `borderless plan atlantic` prints the whole flow (meet, rank, legal routes, refusal path, best visa); `python tests/test_queries.py` |
+| Usefulness | [Use case](#use-case) and [By the numbers](#by-the-numbers-how-often-is-the-fastest-flight-a-trap): the fastest itinerary is refused at a layover on 8 of 27 trips on a Pakistani passport, 15 of 61 on a Ghanaian one, none on a German one; agents go 60% → 90% against official pages |
+| Documentation and reproducibility | this README, [`eval/README.md`](eval/README.md), [Limitations](#limitations-honest-list); no key needed except for re-running the model eval |
+| Creativity | legality of a trip as graph paths: "which one `HOLDS` edge opens the most countries" and "why was this layover refused" are one pattern each |
+
 
 ## Use case
 
@@ -139,12 +150,12 @@ One document that would open the most new meeting countries:
 cd web && python3 -m http.server 8000      # open http://localhost:8000
 ```
 
-The page builds the graph in your browser (about 4–5 s) and immediately plans the Atlantic team. Juan's
-refused Atlanta connection is on the map after about 12 s and the full plan after about 16 s (measured in
-headless Chrome on a 16-thread Linux machine; route search runs on the main Relate worker plus up to two helper
+The page builds the graph in your browser (about 5–7 s) and immediately plans the Atlantic team. Juan's
+refused Atlanta connection is on the map after about 12–18 s and the full plan after about 16–25 s (measured in
+headless Chrome on a 16-thread Linux machine, idle and under load; slower on a laptop; route search runs on the main Relate worker plus up to two helper
 workers with their own copy of the graph). The fastest flight for Juan draws to Atlanta and stops at a refusal
 stamp, then the legal route via Madrid draws. "Give Kofi a US visa and re-plan" adds one `HOLDS` edge (about
-10 s; routes that didn't change are reused): the count goes from 37 to 52 countries, the newly
+10–11 s; routes that didn't change are reused): the count goes from 37 to 52 countries, the newly
 opened countries flash on the map, and the best meeting place moves from Marrakech to Belgrade. Edit
 passports, home airports and held visas, or pick another preset. Every panel has a
 "Cypher behind this answer" disclosure with the exact statement and its time in Relate. The console under
@@ -158,7 +169,9 @@ passports, home airports and held visas, or pick another preset. Every panel has
 
 Tools: `set_team`, `where_can_we_meet`, `can_transit`, `why_can_enter`, `plan_route`, `best_visa_to_get`,
 `list_documents`.
-The server instructions tell the agent to answer only from the tools and to quote each rule's source.
+The server instructions tell the agent to answer only from the tools and to quote each rule's source. `plan_route`
+returns the legal route, the refused fastest one (with the refusal path and sources), whether the member can
+enter the destination at all (`can_enter_destination`, with the deciding rule) and any `unchecked_layovers`.
 
 **Inspect the store directly** with the Relate CLI (`curl -sSfL https://relatedb.ai/install.sh | bash`):
 
@@ -223,117 +236,35 @@ ACC → IST → PTY → NAS, 10h50 longer. These are rates over the rules in thi
 
 ## Evaluation
 
-### 200 questions, three open models
+Full method, every caveat and the commands to reproduce: [`eval/README.md`](eval/README.md).
 
-`eval/make_large.py` samples 200 yes/no questions (fixed seed) from the officially sourced rule rows: 80 transit
-("can this passport connect airside at this hub, holding this document?"), 80 entry where the passport alone is
-not enough and the one held document decides, and 40 whole-team questions. Each category is half yes, half no.
-The expected answer is computed through the graph and lists the rules it rests on. Each model answers twice:
-from memory, and as an agent with a real `borderless-mcp` server (stdio, its own copy of the store) as its tools
-(`eval/agent.py`). Every answer is in `eval/results-*.jsonl`, every tool call in `eval/mcp-calls-*.jsonl`.
+- **Against official pages (the independent check).** A separate agent answered 30 questions drawn at random
+  from the set below, using only official government pages, without seeing the graph, the repo or the
+  expected answers (`eval/spotcheck-answers.jsonl`, with the page and a quote for each). It agrees with the
+  graph on 23, disagrees on 1 (two official Bahamas pages conflict; we kept our rule and say why), and 6 turn
+  on a detail the question doesn't give. Scored against that agent on the 24 it could settle, three open
+  models go from **60% from memory to 90% with the Borderless MCP tools**.
 
-| Model | From memory | With Borderless (MCP) | Wrong yes, memory → MCP | Wrong no, memory → MCP | Tool calls per answer |
-|---|---|---|---|---|---|
-| gpt-oss-120b | 134/200 | 184/200 | 13 → 14 | 52 → 1 | 3.3 |
-| gemma-4-26b | 131/200 | 195/200 | 27 → 0 | 42 → 3 | 2.9 |
-| qwen3.6-35b-a3b | 160/200 | 198/200 | 7 → 0 | 33 → 1 | 3.2 |
-
-- From memory the models mostly err on the side of "no": they would tell a traveller a trip is impossible when
-  the rules allow it (a missed option), and some say yes to connections that refuse them at boarding.
-- With the tools, every answer that came back used at least one tool call. One Qwen run crashed inside the
-  MCP client (`TaskGroup` error); it is scored as wrong.
-- What is left: gpt-oss-120b sometimes starts with "YES" and then says the connection is refused (counted as
-  wrong, as scored), which is most of its wrong yeses.
-- **Independent check, scored against official pages instead of the graph.** The expected answers above come
-  from this graph's rules, so measuring tool use against them is partly circular. `eval/spotcheck.py sample`
-  draws 30 of the 200 questions with a fixed seed (10 transit, 10 entry, 10 team); a separate agent got only
-  the question text (no graph, no repo, no expected answer) and answered each from official government pages,
-  recording the page and a quote (`eval/spotcheck-answers.jsonl`). `eval/spotcheck.py score` then compares:
-
-  | | Agrees with graph | Disagrees | Unsure |
-  |---|---|---|---|
-  | Independent answers (30) | 23 | 1 | 6 |
-
-  | Model, scored on the 24 the checker could settle | From memory | With Borderless (MCP) |
+  | Model (24 questions, official pages) | From memory | With Borderless (MCP) |
   |---|---|---|
   | gpt-oss-120b | 12/24 | 20/24 |
   | gemma-4-26b | 13/24 | 23/24 |
   | qwen3.6-35b-a3b | 18/24 | 22/24 |
 
-  The disagreement: a Serbian with a US green card entering the Bahamas. Our rule comes from the Bahamas
-  tourism ministry's entry page ("a Bahamas visa [is] required for U.S. resident non-citizens wishing to stay
-  longer than 30 days"); the checker used the Department of Immigration's page, which lists Serbia as
-  visa-required and does not mention green cards. The two official pages conflict; we kept the rule and say
-  so here. The 6 unsure all turn on a detail the question doesn't give (a multiple-entry visa for Curaçao,
-  Belize and Georgia; Jamaica's port-of-entry visa for Moldovans; Dubai vs federal UAE pages for Indians
-  with a UK visa).
-- **An earlier check, and what it caught.** A first independent check (30 questions from an earlier version
-  of the question set) came right after we had switched the UAE's document-based entry to "e-visa" on the
-  strength of the ICP page. It answered "yes, visa on arrival" on the three UAE questions, which disagreed
-  with the graph at that point. MOFA's announcement backed the checker, so we switched the rule back to visa
-  on arrival with condition text that names both pages, rebuilt and reran everything. We first reported that
-  check as "28 agree, 0 disagree" after the fix, which hid the three disagreements; the new check above
-  replaces it, on the final question set.
-- **The eval found a bug in our data.** In the first run, Qwen kept answering "no" for the UAE's document-based
-  entry, because our rule's condition text said "apply online before travel". The official sources say both:
-  MOFA announces a visa on arrival, and ICP also offers it online in advance. We rewrote the condition to say
-  that, rebuilt the store, regenerated the questions and reran every model.
-- The question mix is uneven (Türkiye, Peru and the UAE are 58% of the entry questions' destinations; India
-  and China about half the passports), and the MCP prompt names the tools to use. 103 of the 200 have no
-  source URL attached: answers that rest on a rule being absent (no transit visa listed) or on the Passport
-  Index data for team members.
-- The model runs were made before curated rules became nodes (`EntryRule`, `TransitRule`, `Source`). The
-  tools give the same answers on the new model (503 query outputs compared before and after, all equal, and
-  `eval/run.py graph` still scores 200/200); they now also return the refusal path and its sources.
-- Caveat: the ground truth is the rules in this graph, sampled from official sources and checked on 2026-11-30
-  (UAE on 2026-12-01). The eval measures whether an agent gets those rules right, not whether they are current
-  on the day you read this. Models ran at temperature 0 through an OpenAI-compatible API; set `EVAL_BASE_URL`
-  and `EVAL_API_KEY` (see `.env.example`) for any provider that serves them, or a local vLLM/Ollama.
+- **Consistency with our cited rules (200 questions).** `eval/make_large.py` samples 200 yes/no questions
+  (80 transit, 80 entry decided by a held document, 40 whole-team) from the officially sourced rule rows; the
+  expected answer is computed through the graph, so this measures whether an agent applies *these* rules, not
+  whether they are right. From memory the models mostly say "no" when the rules allow the trip.
 
-```bash
-export EVAL_BASE_URL=https://your-openai-compatible-endpoint/v1 EVAL_API_KEY=...
-python eval/run.py api --model gpt-oss-120b --questions eval/large.jsonl --name gpt-oss-120b-large --jobs 8
-python eval/run.py api --model gpt-oss-120b --mcp --questions eval/large.jsonl --name gpt-oss-120b-mcp-large --jobs 8
-python eval/summary.py
-```
+  | Model | From memory | With Borderless (MCP) | Tool calls per answer |
+  |---|---|---|---|
+  | gpt-oss-120b | 134/200 | 184/200 | 3.3 |
+  | gemma-4-26b | 131/200 | 195/200 | 2.9 |
+  | qwen3.6-35b-a3b | 160/200 | 198/200 | 3.2 |
 
-### Earlier sets: hand-picked rule changes (Gemini)
-
-Two yes/no question sets, each answer tied to an official rule (`eval/make_questions.py`, `eval/make_hard.py`):
-
-- **Easy (26):** well-known rules. "A Nigerian citizen holds a valid US visa and no other visas. Can they
-  enter Georgia without applying for a visa?" "Can a Mexican citizen with no US visa or ESTA connect at ATL?"
-- **Hard (20):** rules that changed in 2025–2026 (Germany and Spain dropped India from their airport
-  transit lists; the UK added Botswana, Nepal, Nicaragua, Saint Lucia and Trinidad and Tobago; Belgium added
-  Burundi from 2026-08-01; Spain added Nepal and Russia; Armenia opened to US/EU/GCC residence-permit
-  holders from 2026-07-01), plus whole-team questions where every member must qualify.
-
-| Answerer | Easy | Hard |
-|---|---|---|
-| Gemini 4 Argon, no tools | 25/26 | **14/20** |
-| Gemini 4 Argon + Borderless MCP | not run | **20/20** |
-| Borderless graph alone (sanity check: same rules as the ground truth) | 26/26 | 20/20 |
-
-What this shows, honestly: a strong model already knows the stable rules (25/26). It fails on what changed
-recently, in both directions. It told an Indian traveller they need a German transit visa they no longer
-need, and told Nepali, Nicaraguan and Burundian travellers they can connect where they would now be refused
-at boarding. With the Borderless tools the same model answered every hard question correctly, and each
-answer carries the rule's source. Every answer, with the model's reasoning, is in `eval/results-*.jsonl`.
-Caveats: 20 questions and one model; the hard set was chosen from rules we know changed; this MCP run's
-tool calls were not logged (the 200-question runs above log them), and its prompt did not forbid web search. The
-"graph alone" row is a consistency check, not evidence: its ground truth is the same cited rules.
-
-Reproduce:
-
-```bash
-python eval/run.py graph --questions eval/hard.jsonl --name graph-hard
-python eval/run.py llm --name gemini-hard --questions eval/hard.jsonl -- agy -p {prompt} --model gemini-4-argon-high
-# with tools: register `borderless-mcp` in your agent, then add --mcp (the prompt tells it to use the tools)
-python eval/run.py llm --mcp --name gemini-borderless-hard --questions eval/hard.jsonl -- agy -p {prompt} --model gemini-4-argon-high
-```
-
-Any CLI that prints an answer works in place of `agy` (`{prompt}` is replaced by the question, otherwise
-the prompt goes to stdin). Bring your own model access; nothing in the core project needs a key.
+- Every answer is in `eval/results-*.jsonl` and every tool call in `eval/mcp-calls-*.jsonl`. The eval also
+  caught a bug in our data (the UAE rule), which we fixed before the final runs. The model runs predate
+  rules-as-nodes; the tools give the same answers on the new model (503 query outputs compared, all equal).
 
 ## Limitations (honest list)
 

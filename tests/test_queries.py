@@ -1,4 +1,4 @@
-"""Tiny synthetic world: run with `python -m pytest tests` or `python tests/test_queries.py`."""
+"""Tiny synthetic world: run with `python tests/test_queries.py` (or pytest, if installed)."""
 import relate
 
 from borderless import queries as Q
@@ -124,6 +124,11 @@ def test_why_cites_the_rule():
     w = Q.why(world(["US visa"]), "t", "Bob", "MM")
     assert w["passport_rule"] == "required" and w["unlocks"][0]["source"] == "https://mm.gov" and w["can_enter"]
 
+
+
+def test_unchecked_layover_is_one_no_rule_covers():
+    # HHH has a curated TransitRule (checked), Ann can enter Meetland; Beta has no rule and Ann can't enter it
+    assert Q.unchecked_layovers(world(), "t", "Ann", ["HHH", "BBB", "MMM"]) == [{"iata": "BBB", "country": "Beta"}]
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

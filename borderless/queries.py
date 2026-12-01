@@ -177,6 +177,14 @@ RETURN DISTINCT iata, hub.name AS country, t.kind AS kind,
        [i IN range(0, length(path) - 1) | {{type: type(relationships(path)[i]), access: relationships(path)[i].access,
            forward: startNode(relationships(path)[i]) = nodes(path)[i]}}] AS path_rels""",
 
+    # Layovers that pass only because no curated rule covers them: no TransitRule AT that country and the
+    # person can't enter it, so the planner assumes airside transit is allowed there.
+    "unchecked_layovers": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})
+UNWIND $airports AS iata
+MATCH (:Airport {{iata: iata}})-[:IN]->(c:Country)
+WHERE NOT EXISTS {{ (:TransitRule)-[:AT]->(c) }} AND NOT {_can('p', 'c')}
+RETURN iata, c.name AS country""",
+
     # How (or whether) a person may enter a country, with the rule edges that decide it.
     "why": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})
 OPTIONAL MATCH (pc)-[e:ENTRY]->(d)
@@ -229,6 +237,10 @@ def route(db, team, person, dest_iata, k=5, legal=True):
 
 def blocked_layovers(db, team, person, airports):
     return run(db, "blocked_layovers", team=team, person=person, airports=airports)
+
+
+def unchecked_layovers(db, team, person, airports):
+    return run(db, "unchecked_layovers", team=team, person=person, airports=airports)
 
 
 def why(db, team, person, country_code):

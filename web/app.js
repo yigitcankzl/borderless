@@ -423,6 +423,12 @@ async function pickCity(c) {
     } else {
       div.innerHTML = `<span class="who">${esc(name)}</span> <span class="legs">${L.airports.join(" › ")}</span>
         <span class="time">${hm(L.minutes)}</span><div class="entry">${how}</div>`;
+      const un = await named("unchecked_layovers", { team: "web", person: name, airports: L.airports.slice(1, -1) });
+      if (un.rows.length) {
+        results.push(un);
+        div.innerHTML += un.rows.map((u) => `<div class="unchecked">Unchecked: no curated transit rule for ${esc(u.country)}
+          (${esc(u.iata)}); airside transit is assumed allowed. Confirm with the airline.</div>`).join("");
+      }
       if (F && F.airports.join() !== L.airports.join()) {
         const why = await named("blocked_layovers", { team: "web", person: name, airports: F.airports.slice(1, -1) });
         results.push(why);

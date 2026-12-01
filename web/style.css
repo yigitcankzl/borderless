@@ -446,3 +446,4 @@ button.primary:disabled { opacity: .8; }
 .ev-ind b { color: var(--ink); }
 
 @media (max-width: 720px) { .hero-stat { display: inline-block; max-width: 100%; text-align: center; line-height: 1.5; } .hero-stat b, .hero-stat span { white-space: nowrap; } }
+.unchecked { margin-top: 4px; font-size: 12px; color: var(--muted); }
