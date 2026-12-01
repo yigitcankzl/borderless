@@ -40,7 +40,8 @@ def holds_text(holds):
 
 def main():
     rnd = random.Random(SEED)
-    tmp = Path(tempfile.mkdtemp()) / "large.rl"  # never write eval teams into the committed store
+    _tmpdir = tempfile.TemporaryDirectory()  # removed at exit
+    tmp = Path(_tmpdir.name) / "large.rl"  # never write eval teams into the committed store
     shutil.copy(STORE, tmp)
     db = relate.connect(str(tmp))
     name = {r["c"]: r["n"] for r in db.execute("MATCH (c:Country) RETURN c.code AS c, c.name AS n")}

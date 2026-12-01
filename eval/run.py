@@ -5,6 +5,8 @@
   python eval/run.py llm --name gemini -- agy -p {prompt} --model gemini-4-argon-high   # prompt as an argument
   python eval/run.py llm --mcp -- claude -p ...   # same, but the prompt tells the agent to use the Borderless tools
   python eval/run.py llm --jobs 4 ...             # ask 4 questions at a time (LLM modes only)
+  python eval/run.py api --model gpt-oss-120b [--mcp]   # an OpenAI-compatible API (EVAL_BASE_URL, EVAL_API_KEY);
+                                                  # with --mcp it gets a real borderless-mcp server (eval/agent.py)
 
 Results go to eval/results-<name>.jsonl; a summary line is printed.
 """
@@ -50,8 +52,8 @@ Question: {question}"""
 NO_TOOLS = "Answer from what you know; do not use tools or web search."
 MCP_HINT = """
 Use the borderless MCP tools instead of memory: describe the people with set_team, using the team name "{team}"
-(home airport "IST" is fine), then use why_can_enter, where_can_we_meet or plan_route (a refused layover means the
-connection is not allowed)."""
+(home airport "IST" is fine), then use why_can_enter (entry), can_transit (a connection at an airport) or
+where_can_we_meet (everyone at once)."""
 
 
 def llm_answer(cmd, q, mcp):
@@ -65,9 +67,25 @@ def llm_answer(cmd, q, mcp):
     return (first if first in ("yes", "no") else "unclear"), out
 
 
+def first_word(out):
+    first = out.split()[0].strip(".,:*!").lower() if out.strip() else ""
+    return first if first in ("yes", "no") else "unclear"
+
+
+def api_answer(model, q, mcp, log):
+    import agent  # eval/agent.py; only api mode needs it
+    prompt = PROMPT.format(question=q["question"], tools="" if mcp else NO_TOOLS) + (MCP_HINT.format(team=q["id"]) if mcp else "")
+    if not mcp:
+        out = agent.plain(model, prompt)
+        return first_word(out), out
+    out, calls = agent.with_mcp(model, prompt, str(log))
+    return first_word(out), {"answer": out, "tool_calls": calls}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=["graph", "llm"])
+    ap.add_argument("mode", choices=["graph", "llm", "api"])
+    ap.add_argument("--model", default=None, help="model id for api mode")
     ap.add_argument("--name", default=None)
     ap.add_argument("--questions", default="eval/questions.jsonl")
     ap.add_argument("--mcp", action="store_true")
@@ -85,7 +103,8 @@ def main():
     if not a.resume:
         out.write_text("")
     if a.mode == "graph":
-        tmp = Path(tempfile.mkdtemp()) / "eval.rl"  # never write eval teams into the committed store
+        _tmpdir = tempfile.TemporaryDirectory()  # removed at exit
+        tmp = Path(_tmpdir.name) / "eval.rl"  # never write eval teams into the committed store
         shutil.copy(STORE, tmp)
         db = relate.connect(str(tmp))
     lock = threading.Lock()
@@ -95,9 +114,12 @@ def main():
             ans, detail = graph_answer(db, q)
         else:
             try:
-                ans, detail = llm_answer(a.cmd, q, a.mcp)
-            except subprocess.TimeoutExpired:
-                ans, detail = "unclear", "timeout"
+                if a.mode == "api":
+                    ans, detail = api_answer(a.model, q, a.mcp, ROOT / f"eval/mcp-calls-{name}.jsonl")
+                else:
+                    ans, detail = llm_answer(a.cmd, q, a.mcp)
+            except Exception as e:  # timeouts, HTTP errors: recorded as unclear, rerun with --resume
+                ans, detail = "unclear", f"error: {e}"
         r = {"id": q["id"], "expected": q["answer"], "got": ans, "correct": ans == q["answer"], "detail": detail}
         with lock:
             results.append(r)

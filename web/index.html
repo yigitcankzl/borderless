@@ -219,12 +219,20 @@
 <section class="res" id="agents">
   <div class="wrap">
     <h2 class="title">Agents get it right<br>with the graph.</h2>
-    <p class="lede">Visa rules change every year, and models answer from memory. We asked Gemini 20 yes/no questions
-      about rules that changed in 2025–26, then gave the same model the Borderless MCP tools.</p>
+    <p class="lede">200 yes/no visa and transit questions sampled from officially sourced rules. Three open models
+      answer from memory, then again with the Borderless MCP server as their tools.</p>
     <div class="nums">
-      <div class="num-card"><b>14<small>/20</small></b><span>Gemini, from memory</span></div>
-      <div class="num-card us"><b>20<small>/20</small></b><span>Gemini + Borderless MCP</span></div>
+      <div class="num-card"><b id="ev-mem">–</b><span>from memory, average of 3 models</span></div>
+      <div class="num-card us"><b id="ev-mcp">–</b><span>with Borderless MCP</span></div>
     </div>
+    <figure class="card chart ev-chart">
+      <figcaption class="ev-head">
+        <p class="chart-kicker">Correct answers out of 200, per model</p>
+        <p class="legend2" aria-hidden="true"><span><i class="k mem"></i>from memory</span><span><i class="k mcp"></i>with Borderless MCP</span></p>
+      </figcaption>
+      <div id="ev-bars" class="ev-bars" role="list"></div>
+      <p class="note" id="ev-note"></p>
+    </figure>
     <div class="two">
       <pre class="snippet"><span class="c"># add Borderless to any MCP client</span>
 pip install -e .        <span class="c"># in a clone of the repo</span>
@@ -232,11 +240,12 @@ pip install -e .        <span class="c"># in a clone of the repo</span>
     "command": ".venv/bin/borderless-mcp" } } }
 
 <span class="c"># tools the agent gets</span>
-set_team · where_can_we_meet · plan_route
-best_visa_to_get · why_can_enter · list_documents</pre>
-      <p class="note">Questions and cited answers: <code>eval/hard.jsonl</code>. Raw model output:
-        <code>eval/results-*.jsonl</code>. Rerun with <code>python eval/run.py</code>. The same Cypher answers
-        all 20 directly from the graph.</p>
+set_team · where_can_we_meet · can_transit
+why_can_enter · plan_route · best_visa_to_get</pre>
+      <p class="note">Questions with cited answers: <code>eval/large.jsonl</code> (made by <code>eval/make_large.py</code>).
+        Every answer and every tool call: <code>eval/results-*.jsonl</code>, <code>eval/mcp-calls-*.jsonl</code>.
+        Rerun: <code>python eval/run.py api --model … [--mcp]</code>, then <code>python eval/summary.py</code>.
+        On 20 hand-picked 2025–26 rule changes, Gemini went from 14/20 to 20/20 with the Borderless tools.</p>
     </div>
   </div>
 </section>

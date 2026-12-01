@@ -24,7 +24,8 @@ PASSPORTS = ["NG", "GH", "IN", "PK", "TR", "CN", "EG", "CO", "MX", "BR", "ID", "
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp()) / "stats.rl"  # never write into the committed store
+    _tmpdir = tempfile.TemporaryDirectory()  # removed at exit
+    tmp = Path(_tmpdir.name) / "stats.rl"  # never write into the committed store
     shutil.copy(STORE, tmp)
     db = relate.connect(str(tmp))
     hubs = [dict(r) for r in db.execute(  # each country's busiest airport

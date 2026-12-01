@@ -9,6 +9,8 @@ import asyncio
 import json
 import os
 import shutil
+import signal
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -35,6 +37,7 @@ mcp = MCPServer(
 # Relate connections are thread-affine: open, use and close the store on one dedicated thread.
 _pool = ThreadPoolExecutor(max_workers=1)
 _db = None
+_private = None  # throwaway store dir (BORDERLESS_STORE=private), removed on exit
 
 
 def db():
@@ -42,7 +45,9 @@ def db():
     if _db is None:
         store = os.environ.get("BORDERLESS_STORE")
         if store == "private":
-            store = Path(tempfile.mkdtemp()) / "borderless.rl"
+            global _private
+            _private = tempfile.mkdtemp()
+            store = Path(_private) / "borderless.rl"
             shutil.copy(STORE, store)
         _db = relate.connect(str(store or working_store()))
     return _db
@@ -51,6 +56,8 @@ def db():
 def _close():
     if _db is not None:
         _pool.submit(_db.close).result()
+    if _private:
+        shutil.rmtree(_private, ignore_errors=True)
 
 
 
@@ -67,6 +74,9 @@ def _no_coords(path):
 
 
 def _set_team(team, members):
+    incomplete = [i for i, m in enumerate(members) if not all(m.get(k) for k in ("name", "passport", "home"))]
+    if incomplete:
+        return {"error": f"members at positions {incomplete} need name, passport (ISO code) and home (IATA airport)"}
     bad = [d for m in members for d in m.get("holds", []) if d not in DOCUMENTS]
     if bad:
         return {"error": f"unknown documents {bad}; use one of {DOCUMENTS}"}
@@ -82,7 +92,9 @@ def list_documents() -> list[str]:
 
 
 def _where_can_we_meet(team, top):
-    return {"countries_everyone_can_enter": len(Q.meet(db(), team)),
+    everyone = Q.meet(db(), team)
+    return {"countries_everyone_can_enter": [f"{r['name']} ({r['code']})" for r in everyone],
+            "count": len(everyone),
             "closest": Q.meet_ranked(db(), team, top),
             "blockers": [{"member": b["member"], "blocks": len(b["blocked"])} for b in Q.blockers(db(), team)]}
 
@@ -93,6 +105,11 @@ def _plan_route(team, person, airport):
     if pair["fastest"] and pair["fastest"] != pair["legal"]:
         out["refused_layovers"] = Q.blocked_layovers(db(), team, person, pair["fastest"]["airports"][1:-1])
     return out
+
+
+def _can_transit(team, person, airport):
+    refused = Q.blocked_layovers(db(), team, person, [airport.upper()])
+    return {"airport": airport.upper(), "allowed": not refused, "refused_because": refused}
 
 
 def _best_visa_to_get(team, limit):
@@ -115,9 +132,9 @@ async def set_team(team: str, members: list[dict]) -> dict:
 
 @mcp.tool()
 async def where_can_we_meet(team: str, top: int = 10) -> dict:
-    """Countries every member can enter without applying for a visa (own passport, passport rule, or a
-    held document that unlocks it), ranked by total distance from everyone's home airport. Also says
-    which member's passport blocks the most otherwise-open countries."""
+    """Every country all members can enter without applying for a visa (own passport, passport rule, or a
+    held document that unlocks it), the `top` closest of them by total distance from everyone's home
+    airport, and which member's passport blocks the most otherwise-open countries."""
     return await on_db(_where_can_we_meet, team, top)
 
 
@@ -127,6 +144,14 @@ async def plan_route(team: str, person: str, airport: str) -> dict:
     If the fastest route overall is not legal for them, it is returned too, with the refused layover,
     the rule, and its source."""
     return await on_db(_plan_route, team, person, airport)
+
+
+@mcp.tool()
+async def can_transit(team: str, person: str, airport: str) -> dict:
+    """Whether a member may change planes airside at this airport (IATA code) without a visa they lack: an
+    airport transit visa rule for their passport (minus held documents that exempt them), or a hub with no
+    airside transit (US, Canada, ...) that they cannot enter. Returns the refusing rule with its source."""
+    return await on_db(_can_transit, team, person, airport)
 
 
 @mcp.tool()
@@ -143,6 +168,7 @@ async def why_can_enter(team: str, person: str, country: str) -> dict:
 
 
 def main():
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # MCP clients stop servers with SIGTERM: still clean up
     try:
         mcp.run()
     finally:

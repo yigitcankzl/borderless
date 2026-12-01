@@ -20,8 +20,8 @@ is a graph problem nobody does by hand well:
 
 Borderless answers all three, and every answer is a path through a graph. Every curated rule edge
 (third-country unlocks, transit visas, no-sterile-transit hubs) carries its source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
-agents (an MCP server). Agents asked about recently changed visa rules from memory get 14 of 20 right;
-the same model with Borderless gets 20 of 20 (see [Evaluation](#evaluation)).
+agents (an MCP server). On 200 visa and transit questions, three open models answer 69% correctly from
+memory and 95% with the Borderless MCP tools (see [Evaluation](#evaluation)).
 
 ## How it uses Relate
 
@@ -115,7 +115,8 @@ passports, home airports and held visas, or pick another preset. Every panel has
 { "mcpServers": { "borderless": { "command": "/path/to/borderless/.venv/bin/borderless-mcp" } } }
 ```
 
-Tools: `set_team`, `where_can_we_meet`, `plan_route`, `best_visa_to_get`, `why_can_enter`, `list_documents`.
+Tools: `set_team`, `where_can_we_meet`, `can_transit`, `why_can_enter`, `plan_route`, `best_visa_to_get`,
+`list_documents`.
 The server instructions tell the agent to answer only from the tools and to quote each rule's source.
 
 **Inspect the store directly** with the Relate CLI (`curl -sSfL https://relatedb.ai/install.sh | bash`):
@@ -176,6 +177,40 @@ ACC → IST → PTY → NAS, 10h50 longer. These are rates over the rules in thi
 
 ## Evaluation
 
+### 200 questions, three open models
+
+`eval/make_large.py` samples 200 yes/no questions (fixed seed) from the officially sourced rule rows: 80 transit
+("can this passport connect airside at this hub, holding this document?"), 80 entry where the passport alone is
+not enough and the one held document decides, and 40 whole-team questions. Each category is half yes, half no.
+The expected answer is computed through the graph and lists the rules it rests on. Each model answers twice:
+from memory, and as an agent with a real `borderless-mcp` server (stdio, its own copy of the store) as its tools
+(`eval/agent.py`). Every answer is in `eval/results-*.jsonl`, every tool call in `eval/mcp-calls-*.jsonl`.
+
+| Model | From memory | With Borderless (MCP) | Wrong yes, memory → MCP | Wrong no, memory → MCP | Tool calls per answer |
+|---|---|---|---|---|---|
+| gpt-oss-120b | 126/200 | 181/200 | 15 → 15 | 59 → 1 | 3.3 |
+| gemma-4-26b | 130/200 | 195/200 | 29 → 1 | 41 → 3 | 2.9 |
+| qwen3.6-35b-a3b | 159/200 | 195/200 | 7 → 0 | 34 → 5 | 3.3 |
+
+- From memory the models mostly err on the side of "no": they would tell a traveller a trip is impossible when
+  the rules allow it (a missed option), and some say yes to connections that refuse them at boarding.
+- With the tools, every answer came from at least one tool call (none answered without calling a tool).
+- What is left: gpt-oss-120b sometimes starts with "YES" and then says the connection is refused (counted as
+  wrong, as scored); 4 of Qwen's 5 remaining misses are UAE rules our data labels visa on arrival while
+  their condition says to apply online first, which the model reasonably read as an application.
+- Caveat: the ground truth is the rules in this graph, sampled from official sources and checked on 2026-11-30.
+  The eval measures whether an agent can get those rules right, not whether the rules are current today.
+  The models ran at temperature 0 through an OpenAI-compatible endpoint; any such endpoint works.
+
+```bash
+export EVAL_BASE_URL=https://your-openai-compatible-endpoint/v1 EVAL_API_KEY=...
+python eval/run.py api --model gpt-oss-120b --questions eval/large.jsonl --name gpt-oss-120b-large --jobs 8
+python eval/run.py api --model gpt-oss-120b --mcp --questions eval/large.jsonl --name gpt-oss-120b-mcp-large --jobs 8
+python eval/summary.py
+```
+
+### Earlier sets: hand-picked rule changes (Gemini)
+
 Two yes/no question sets, each answer tied to an official rule (`eval/make_questions.py`, `eval/make_hard.py`):
 
 - **Easy (26):** well-known rules. "A Nigerian citizen holds a valid US visa and no other visas. Can they
@@ -196,8 +231,8 @@ recently, in both directions. It told an Indian traveller they need a German tra
 need, and told Nepali, Nicaraguan and Burundian travellers they can connect where they would now be refused
 at boarding. With the Borderless tools the same model answered every hard question correctly, and each
 answer carries the rule's source. Every answer, with the model's reasoning, is in `eval/results-*.jsonl`.
-Caveats: 20 questions and one model; the hard set was chosen from rules we know changed; the MCP run's
-tool calls were not logged (only the final answers), and its prompt did not forbid web search. The
+Caveats: 20 questions and one model; the hard set was chosen from rules we know changed; this MCP run's
+tool calls were not logged (the 200-question runs above log them), and its prompt did not forbid web search. The
 "graph alone" row is a consistency check, not evidence: its ground truth is the same cited rules.
 
 Reproduce:

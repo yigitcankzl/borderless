@@ -516,11 +516,34 @@ RETURN pc.name AS name, size(adds) AS n, adds ORDER BY n DESC, name`, { pps: UNL
   })));
 }
 
+async function evalChart() {
+  const d = await fetch("eval.json").then((r) => r.json()).catch(() => null);
+  if (!d || !d.models.length) return;
+  const sum = (k) => d.models.reduce((s, m) => s + m[k].correct, 0), n = d.models.reduce((s, m) => s + m.mcp.n, 0);
+  $("#ev-mem").textContent = `${pct(sum("memory"), n)}%`;
+  $("#ev-mcp").textContent = `${pct(sum("mcp"), n)}%`;
+  const part = (s) => `transit ${s.transit[0]}/${s.transit[1]}, entry ${s.enter[0]}/${s.enter[1]}, team ${s.team[0]}/${s.team[1]}`;
+  $("#ev-bars").innerHTML = d.models.map((m) => `<div class="ev-row" role="listitem" tabindex="0"
+      aria-label="${esc(m.model)}: ${m.memory.correct} from memory, ${m.mcp.correct} with Borderless, out of ${m.mcp.n}">
+    <span class="lab">${esc(m.model)}</span>
+    <span class="ev-pair">
+      <span class="ev-bar mem"><i class="fill" style="--w:${(100 * m.memory.correct) / m.memory.n}%"></i><span class="v">${m.memory.correct}</span></span>
+      <span class="ev-bar mcp"><i class="fill" style="--w:${(100 * m.mcp.correct) / m.mcp.n}%"></i><span class="v">${m.mcp.correct}</span></span>
+    </span>
+    <span class="tip" aria-hidden="true">From memory: ${part(m.memory)}; said yes wrongly ${m.memory.wrong_yes}×, no wrongly ${m.memory.wrong_no}×
+      <br><b>With Borderless:</b> ${part(m.mcp)}; wrong yes ${m.mcp.wrong_yes}×, wrong no ${m.mcp.wrong_no}×, ${m.mcp.avg_tool_calls} tool calls per answer</span>
+  </div>`).join("");
+  $("#ev-note").textContent = `${d.questions} questions: 80 transit, 80 entry with a held document, 40 whole-team. ` +
+    `From memory the models mostly said no to trips the rules allow (a missed option); with the tools every answer ` +
+    `came from at least one tool call. The graph's own answers match the cited ground truth ${d.graph.correct}/${d.graph.n} (sanity check).`;
+}
+whenSeen($("#agents"), () => $("#agents").classList.add("go"));
+
 function setupNumbers() {
   const trap = trapChart();
   $("#doc-seg").innerHTML = UNLOCK_DOCS.map((d) => `<button type="button" role="tab">${esc(d)}</button>`).join("");
   $("#doc-seg").querySelectorAll("button").forEach((b) => (b.onclick = () => unlockChart(b.textContent)));
-  return Promise.all([trap, unlockChart(UNLOCK_DOCS[0])]);
+  return Promise.all([trap, unlockChart(UNLOCK_DOCS[0]), evalChart()]);
 }
 
 // ---------- how it works: Cypher console ----------

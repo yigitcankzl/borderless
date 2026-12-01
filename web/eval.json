@@ -1,0 +1,161 @@
+{
+ "questions": 200,
+ "graph": {
+  "correct": 200,
+  "n": 200,
+  "transit": [
+   80,
+   80
+  ],
+  "enter": [
+   80,
+   80
+  ],
+  "team": [
+   40,
+   40
+  ],
+  "wrong_yes": 0,
+  "wrong_no": 0,
+  "unclear": 0,
+  "avg_tool_calls": null,
+  "answers_without_tools": null
+ },
+ "models": [
+  {
+   "model": "gpt-oss-120b",
+   "memory": {
+    "correct": 126,
+    "n": 200,
+    "transit": [
+     57,
+     80
+    ],
+    "enter": [
+     46,
+     80
+    ],
+    "team": [
+     23,
+     40
+    ],
+    "wrong_yes": 15,
+    "wrong_no": 59,
+    "unclear": 0,
+    "avg_tool_calls": null,
+    "answers_without_tools": null
+   },
+   "mcp": {
+    "correct": 181,
+    "n": 200,
+    "transit": [
+     65,
+     80
+    ],
+    "enter": [
+     79,
+     80
+    ],
+    "team": [
+     37,
+     40
+    ],
+    "wrong_yes": 15,
+    "wrong_no": 1,
+    "unclear": 3,
+    "avg_tool_calls": 3.3,
+    "answers_without_tools": 0
+   }
+  },
+  {
+   "model": "gemma-4-26b",
+   "memory": {
+    "correct": 130,
+    "n": 200,
+    "transit": [
+     53,
+     80
+    ],
+    "enter": [
+     51,
+     80
+    ],
+    "team": [
+     26,
+     40
+    ],
+    "wrong_yes": 29,
+    "wrong_no": 41,
+    "unclear": 0,
+    "avg_tool_calls": null,
+    "answers_without_tools": null
+   },
+   "mcp": {
+    "correct": 195,
+    "n": 200,
+    "transit": [
+     80,
+     80
+    ],
+    "enter": [
+     78,
+     80
+    ],
+    "team": [
+     37,
+     40
+    ],
+    "wrong_yes": 1,
+    "wrong_no": 3,
+    "unclear": 1,
+    "avg_tool_calls": 2.9,
+    "answers_without_tools": 0
+   }
+  },
+  {
+   "model": "qwen3.6-35b-a3b",
+   "memory": {
+    "correct": 159,
+    "n": 200,
+    "transit": [
+     65,
+     80
+    ],
+    "enter": [
+     69,
+     80
+    ],
+    "team": [
+     25,
+     40
+    ],
+    "wrong_yes": 7,
+    "wrong_no": 34,
+    "unclear": 0,
+    "avg_tool_calls": null,
+    "answers_without_tools": null
+   },
+   "mcp": {
+    "correct": 195,
+    "n": 200,
+    "transit": [
+     80,
+     80
+    ],
+    "enter": [
+     75,
+     80
+    ],
+    "team": [
+     40,
+     40
+    ],
+    "wrong_yes": 0,
+    "wrong_no": 5,
+    "unclear": 0,
+    "avg_tool_calls": 3.3,
+    "answers_without_tools": 0
+   }
+  }
+ ]
+}

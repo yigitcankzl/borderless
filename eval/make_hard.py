@@ -45,7 +45,8 @@ def holds_text(holds):
 
 
 def main():
-    tmp = Path(tempfile.mkdtemp()) / "hard.rl"
+    _tmpdir = tempfile.TemporaryDirectory()  # removed at exit
+    tmp = Path(_tmpdir.name) / "hard.rl"
     shutil.copy(STORE, tmp)
     db = relate.connect(str(tmp))
     qs = []

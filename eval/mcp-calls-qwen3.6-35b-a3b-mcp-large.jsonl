@@ -1,0 +1,547 @@
+{"ts": 1796082763.886188, "pid": 442800, "tool": "set_team", "args": ["lg-transit-JO-LHR-none", [{"name": "Ali", "passport": "JO", "home": "IST", "holds": []}]]}
+{"ts": 1796082763.8959167, "pid": 442797, "tool": "set_team", "args": ["lg-enter-NI-CO-UKvisa", [{"name": "Nicaraguan Citizen", "passport": "NI", "home": "IST", "holds": ["UK visa"]}]]}
+{"ts": 1796082764.2646937, "pid": 442794, "tool": "set_team", "args": ["lg-transit-TJ-FCO-CanadaPR", [{"name": "TajikCitizen", "passport": "TJ", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796082764.3372383, "pid": 442796, "tool": "set_team", "args": ["lg-enter-SA-AR-USvisa", [{"name": "Ali", "passport": "SA", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796082765.4512937, "pid": 442797, "tool": "why_can_enter", "args": ["lg-enter-NI-CO-UKvisa", "Nicaraguan Citizen", "CO"]}
+{"ts": 1796082765.4644504, "pid": 442796, "tool": "why_can_enter", "args": ["lg-enter-SA-AR-USvisa", "Ali", "AR"]}
+{"ts": 1796082765.4729323, "pid": 442800, "tool": "can_transit", "args": ["lg-transit-JO-LHR-none", "Ali", "LHR"]}
+{"ts": 1796082765.5256336, "pid": 442794, "tool": "can_transit", "args": ["lg-transit-TJ-FCO-CanadaPR", "TajikCitizen", "FCO"]}
+{"ts": 1796082766.578838, "pid": 442798, "tool": "set_team", "args": ["lg-team193-AG", [{"home": "IST", "holds": [], "name": "Seychelles citizen", "passport": "SC"}, {"home": "IST", "holds": ["Schengen residence permit"], "name": "Kosovo citizen", "passport": "XK"}, {"home": "IST", "holds": [], "name": "German citizen", "passport": "DE"}]]}
+{"ts": 1796082766.6175313, "pid": 442795, "tool": "set_team", "args": ["lg-team174-TR", [{"name": "Yemeni", "passport": "YE", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Jordanian", "passport": "JO", "home": "IST", "holds": ["Ireland visa"]}, {"name": "Gabonese", "passport": "GA", "home": "IST", "holds": []}]]}
+{"ts": 1796082767.4971552, "pid": 442799, "tool": "set_team", "args": ["lg-transit-UA-ORD-Schengenvisa", [{"name": "UkrainianCitizen", "passport": "UA", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082767.8998744, "pid": 442794, "tool": "why_can_enter", "args": ["lg-transit-TJ-FCO-CanadaPR", "TajikCitizen", "IT"]}
+{"ts": 1796082768.5191417, "pid": 442801, "tool": "set_team", "args": ["lg-enter-CN-PE-USgreencard", [{"name": "Citizen", "passport": "CN", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082769.6121829, "pid": 442799, "tool": "can_transit", "args": ["lg-transit-UA-ORD-Schengenvisa", "UkrainianCitizen", "ORD"]}
+{"ts": 1796082770.2410777, "pid": 442801, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-USgreencard", "Citizen", "PE"]}
+{"ts": 1796082770.301824, "pid": 442798, "tool": "why_can_enter", "args": ["lg-team193-AG", "Seychelles citizen", "AG"]}
+{"ts": 1796082770.304917, "pid": 442798, "tool": "why_can_enter", "args": ["lg-team193-AG", "Kosovo citizen", "AG"]}
+{"ts": 1796082770.306909, "pid": 442798, "tool": "why_can_enter", "args": ["lg-team193-AG", "German citizen", "AG"]}
+{"ts": 1796082770.3854926, "pid": 442795, "tool": "why_can_enter", "args": ["lg-team174-TR", "Yemeni", "TR"]}
+{"ts": 1796082770.3890095, "pid": 442795, "tool": "why_can_enter", "args": ["lg-team174-TR", "Jordanian", "TR"]}
+{"ts": 1796082770.3905942, "pid": 442795, "tool": "why_can_enter", "args": ["lg-team174-TR", "Gabonese", "TR"]}
+{"ts": 1796082778.4732609, "pid": 443341, "tool": "set_team", "args": ["lg-enter-IN-AW-GCCresidencepermit", [{"name": "Indian Citizen", "passport": "IN", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796082779.8388011, "pid": 443341, "tool": "why_can_enter", "args": ["lg-enter-IN-AW-GCCresidencepermit", "Indian Citizen", "AW"]}
+{"ts": 1796082781.7102623, "pid": 443331, "tool": "set_team", "args": ["lg-enter-IN-PE-Canadavisa", [{"name": "Traveler", "passport": "IN", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082782.094968, "pid": 443373, "tool": "set_team", "args": ["lg-transit-SV-HEL-none", [{"name": "Juan", "passport": "SV", "home": "IST", "holds": []}]]}
+{"ts": 1796082783.318852, "pid": 443331, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-Canadavisa", "Traveler", "PE"]}
+{"ts": 1796082783.3191772, "pid": 443373, "tool": "can_transit", "args": ["lg-transit-SV-HEL-none", "Juan", "HEL"]}
+{"ts": 1796082783.4472973, "pid": 443380, "tool": "set_team", "args": ["lg-transit-VC-AKL-none", [{"name": "Traveler", "passport": "VC", "home": "IST", "holds": []}]]}
+{"ts": 1796082784.6651413, "pid": 443380, "tool": "can_transit", "args": ["lg-transit-VC-AKL-none", "Traveler", "AKL"]}
+{"ts": 1796082785.3815029, "pid": 443378, "tool": "set_team", "args": ["lg-enter-CN-CL-USgreencard", [{"name": "Chinese Citizen", "passport": "CN", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082786.3012683, "pid": 443348, "tool": "set_team", "args": ["lg-transit-MR-AMS-none", [{"name": "Mauritanian", "passport": "MR", "home": "IST", "holds": []}]]}
+{"ts": 1796082786.426825, "pid": 443378, "tool": "why_can_enter", "args": ["lg-enter-CN-CL-USgreencard", "Chinese Citizen", "CL"]}
+{"ts": 1796082787.679425, "pid": 443373, "tool": "why_can_enter", "args": ["lg-transit-SV-HEL-none", "Juan", "FI"]}
+{"ts": 1796082787.803113, "pid": 443348, "tool": "can_transit", "args": ["lg-transit-MR-AMS-none", "Mauritanian", "AMS"]}
+{"ts": 1796082789.310778, "pid": 443414, "tool": "set_team", "args": ["lg-transit-EG-SOF-none", [{"name": "Egyptian", "passport": "EG", "home": "IST", "holds": []}]]}
+{"ts": 1796082790.4527218, "pid": 443414, "tool": "can_transit", "args": ["lg-transit-EG-SOF-none", "Egyptian", "SOF"]}
+{"ts": 1796082792.8679729, "pid": 443515, "tool": "set_team", "args": ["lg-enter-NP-TR-UKresidencepermit", [{"name": "Kofi", "passport": "NP", "home": "IST", "holds": ["UK residence permit"]}]]}
+{"ts": 1796082793.5908291, "pid": 443414, "tool": "why_can_enter", "args": ["lg-transit-EG-SOF-none", "Egyptian", "BG"]}
+{"ts": 1796082794.1808727, "pid": 443515, "tool": "why_can_enter", "args": ["lg-enter-NP-TR-UKresidencepermit", "Kofi", "TR"]}
+{"ts": 1796082796.0974622, "pid": 443336, "tool": "set_team", "args": ["lg-team199-JM", [{"home": "IST", "holds": [], "name": "Moldovan", "passport": "MD"}, {"home": "IST", "holds": ["Canada visa"], "name": "Macedonian", "passport": "MK"}, {"home": "IST", "holds": ["UK residence permit"], "name": "Kittsian", "passport": "KN"}]]}
+{"ts": 1796082798.228983, "pid": 443336, "tool": "why_can_enter", "args": ["lg-team199-JM", "Moldovan", "JM"]}
+{"ts": 1796082798.2321484, "pid": 443336, "tool": "why_can_enter", "args": ["lg-team199-JM", "Macedonian", "JM"]}
+{"ts": 1796082798.2347274, "pid": 443336, "tool": "why_can_enter", "args": ["lg-team199-JM", "Kittsian", "JM"]}
+{"ts": 1796082798.7302685, "pid": 443599, "tool": "set_team", "args": ["lg-enter-ID-TW-Australiavisa", [{"name": "Traveler", "passport": "ID", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796082799.9524877, "pid": 443599, "tool": "why_can_enter", "args": ["lg-enter-ID-TW-Australiavisa", "Traveler", "TW"]}
+{"ts": 1796082799.9528582, "pid": 443594, "tool": "set_team", "args": ["lg-team164-CW", [{"name": "Person1", "passport": "SC", "home": "IST", "holds": ["Canada visa"]}, {"name": "Person2", "passport": "TL", "home": "IST", "holds": []}, {"name": "Person3", "passport": "ZA", "home": "IST", "holds": []}, {"name": "Person4", "passport": "BI", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082802.7058413, "pid": 443594, "tool": "why_can_enter", "args": ["lg-team164-CW", "Person1", "CW"]}
+{"ts": 1796082802.7100906, "pid": 443594, "tool": "why_can_enter", "args": ["lg-team164-CW", "Person2", "CW"]}
+{"ts": 1796082802.7119524, "pid": 443594, "tool": "why_can_enter", "args": ["lg-team164-CW", "Person3", "CW"]}
+{"ts": 1796082802.713693, "pid": 443594, "tool": "why_can_enter", "args": ["lg-team164-CW", "Person4", "CW"]}
+{"ts": 1796082803.426329, "pid": 443667, "tool": "set_team", "args": ["lg-enter-DZ-TR-Australiavisa", [{"name": "Ali", "passport": "DZ", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796082804.7210677, "pid": 443667, "tool": "why_can_enter", "args": ["lg-enter-DZ-TR-Australiavisa", "Ali", "TR"]}
+{"ts": 1796082805.9139235, "pid": 443704, "tool": "set_team", "args": ["lg-enter-IN-AE-Canadavisa", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082806.163959, "pid": 443699, "tool": "set_team", "args": ["lg-enter-IN-AE-USgreencard", [{"name": "Kofi", "passport": "IN", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082807.1355505, "pid": 443704, "tool": "why_can_enter", "args": ["lg-enter-IN-AE-Canadavisa", "Ravi", "AE"]}
+{"ts": 1796082807.1556242, "pid": 443662, "tool": "set_team", "args": ["lg-enter-TH-AE-Schengenresidencepermit", [{"name": "ThaiCitizen", "passport": "TH", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796082807.2685316, "pid": 443699, "tool": "why_can_enter", "args": ["lg-enter-IN-AE-USgreencard", "Kofi", "AE"]}
+{"ts": 1796082808.5317686, "pid": 443662, "tool": "why_can_enter", "args": ["lg-enter-TH-AE-Schengenresidencepermit", "ThaiCitizen", "AE"]}
+{"ts": 1796082811.7274826, "pid": 443717, "tool": "set_team", "args": ["lg-team172-MX", [{"name": "Person1", "passport": "SD", "home": "IST", "holds": ["Canada PR"]}, {"name": "Person2", "passport": "ZA", "home": "IST", "holds": ["Australia visa"]}, {"name": "Person3", "passport": "MW", "home": "IST", "holds": ["US visa"]}, {"name": "Person4", "passport": "VU", "home": "IST", "holds": ["UK visa"]}]]}
+{"ts": 1796082814.1934257, "pid": 443717, "tool": "why_can_enter", "args": ["lg-team172-MX", "Person1", "MX"]}
+{"ts": 1796082814.1965258, "pid": 443717, "tool": "why_can_enter", "args": ["lg-team172-MX", "Person2", "MX"]}
+{"ts": 1796082814.1985064, "pid": 443717, "tool": "why_can_enter", "args": ["lg-team172-MX", "Person3", "MX"]}
+{"ts": 1796082814.199848, "pid": 443717, "tool": "why_can_enter", "args": ["lg-team172-MX", "Person4", "MX"]}
+{"ts": 1796082816.0868936, "pid": 443800, "tool": "set_team", "args": ["lg-transit-SA-ZRH-none", [{"name": "Ali", "passport": "SA", "home": "IST", "holds": []}]]}
+{"ts": 1796082817.3407354, "pid": 443800, "tool": "can_transit", "args": ["lg-transit-SA-ZRH-none", "Ali", "ZRH"]}
+{"ts": 1796082817.7847843, "pid": 443836, "tool": "set_team", "args": ["lg-enter-EG-TR-USgreencard", [{"home": "IST", "holds": ["US green card"], "name": "Egyptian traveler", "passport": "EG"}]]}
+{"ts": 1796082818.945145, "pid": 443836, "tool": "why_can_enter", "args": ["lg-enter-EG-TR-USgreencard", "Egyptian traveler", "TR"]}
+{"ts": 1796082820.7161345, "pid": 443800, "tool": "why_can_enter", "args": ["lg-transit-SA-ZRH-none", "Ali", "CH"]}
+{"ts": 1796082823.5189672, "pid": 443916, "tool": "set_team", "args": ["lg-transit-ER-BTS-none", [{"name": "Eritrean", "passport": "ER", "home": "IST", "holds": []}]]}
+{"ts": 1796082823.63792, "pid": 443831, "tool": "set_team", "args": ["lg-team178-PH", [{"name": "GQ_citizen", "passport": "GQ", "home": "IST", "holds": []}, {"name": "ZW_citizen", "passport": "ZW", "home": "IST", "holds": []}, {"name": "IR_citizen", "passport": "IR", "home": "IST", "holds": ["Australia visa"]}, {"name": "KN_citizen", "passport": "KN", "home": "IST", "holds": ["UK visa"]}, {"name": "BR_citizen", "passport": "BR", "home": "IST", "holds": []}]]}
+{"ts": 1796082825.0315616, "pid": 443916, "tool": "can_transit", "args": ["lg-transit-ER-BTS-none", "Eritrean", "BTS"]}
+{"ts": 1796082826.0778396, "pid": 443968, "tool": "set_team", "args": ["lg-transit-SO-LJU-CanadaPR", [{"name": "Traveler", "passport": "SO", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796082826.2608714, "pid": 443952, "tool": "set_team", "args": ["lg-transit-AF-BTS-none", [{"name": "Afghan Citizen", "passport": "AF", "home": "IST", "holds": []}]]}
+{"ts": 1796082827.0275867, "pid": 443831, "tool": "why_can_enter", "args": ["lg-team178-PH", "GQ_citizen", "PH"]}
+{"ts": 1796082827.0332823, "pid": 443831, "tool": "why_can_enter", "args": ["lg-team178-PH", "ZW_citizen", "PH"]}
+{"ts": 1796082827.0363514, "pid": 443831, "tool": "why_can_enter", "args": ["lg-team178-PH", "IR_citizen", "PH"]}
+{"ts": 1796082827.0392854, "pid": 443831, "tool": "why_can_enter", "args": ["lg-team178-PH", "KN_citizen", "PH"]}
+{"ts": 1796082827.0420375, "pid": 443831, "tool": "why_can_enter", "args": ["lg-team178-PH", "BR_citizen", "PH"]}
+{"ts": 1796082827.5965228, "pid": 443968, "tool": "can_transit", "args": ["lg-transit-SO-LJU-CanadaPR", "Traveler", "LJU"]}
+{"ts": 1796082827.7967315, "pid": 443952, "tool": "can_transit", "args": ["lg-transit-AF-BTS-none", "Afghan Citizen", "BTS"]}
+{"ts": 1796082830.6866353, "pid": 443968, "tool": "why_can_enter", "args": ["lg-transit-SO-LJU-CanadaPR", "Traveler", "SI"]}
+{"ts": 1796082832.2479236, "pid": 444013, "tool": "set_team", "args": ["lg-team183-PA", [{"name": "Chinese citizen", "passport": "CN", "home": "IST", "holds": ["Ireland visa"]}, {"name": "Cambodian citizen", "passport": "KH", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "Ghanaian citizen", "passport": "GH", "home": "IST", "holds": ["US green card"]}, {"name": "Saint Kitts and Nevis citizen", "passport": "KN", "home": "IST", "holds": ["Australia visa"]}, {"name": "Mozambican citizen", "passport": "MZ", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796082833.8926919, "pid": 444065, "tool": "set_team", "args": ["lg-transit-PK-MAD-CanadaPR", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796082834.6469204, "pid": 444080, "tool": "set_team", "args": ["lg-enter-IN-TW-Japanvisa", [{"name": "Indian Citizen", "passport": "IN", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796082835.4431322, "pid": 444065, "tool": "can_transit", "args": ["lg-transit-PK-MAD-CanadaPR", "Ali", "MAD"]}
+{"ts": 1796082835.8599417, "pid": 444080, "tool": "why_can_enter", "args": ["lg-enter-IN-TW-Japanvisa", "Indian Citizen", "TW"]}
+{"ts": 1796082836.3650844, "pid": 444109, "tool": "set_team", "args": ["lg-enter-JM-AW-USvisa", [{"name": "Jamaican Citizen", "passport": "JM", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796082836.3651366, "pid": 444013, "tool": "why_can_enter", "args": ["lg-team183-PA", "Chinese citizen", "PA"]}
+{"ts": 1796082836.3703728, "pid": 444013, "tool": "why_can_enter", "args": ["lg-team183-PA", "Cambodian citizen", "PA"]}
+{"ts": 1796082836.374729, "pid": 444013, "tool": "why_can_enter", "args": ["lg-team183-PA", "Ghanaian citizen", "PA"]}
+{"ts": 1796082836.3776212, "pid": 444013, "tool": "why_can_enter", "args": ["lg-team183-PA", "Saint Kitts and Nevis citizen", "PA"]}
+{"ts": 1796082836.3796327, "pid": 444013, "tool": "why_can_enter", "args": ["lg-team183-PA", "Mozambican citizen", "PA"]}
+{"ts": 1796082837.6883557, "pid": 444109, "tool": "why_can_enter", "args": ["lg-enter-JM-AW-USvisa", "Jamaican Citizen", "AW"]}
+{"ts": 1796082838.2736242, "pid": 444065, "tool": "why_can_enter", "args": ["lg-transit-PK-MAD-CanadaPR", "Ali", "ES"]}
+{"ts": 1796082840.591999, "pid": 444179, "tool": "set_team", "args": ["lg-enter-IN-PE-GCCresidencepermit", [{"name": "Traveler", "passport": "IN", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796082841.1516914, "pid": 444113, "tool": "set_team", "args": ["lg-transit-PK-ATH-none", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": []}]]}
+{"ts": 1796082841.9465566, "pid": 444179, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-GCCresidencepermit", "Traveler", "PE"]}
+{"ts": 1796082842.9429345, "pid": 444113, "tool": "can_transit", "args": ["lg-transit-PK-ATH-none", "Ali", "ATH"]}
+{"ts": 1796082847.3508852, "pid": 444237, "tool": "set_team", "args": ["lg-enter-VE-AM-Australiavisa", [{"name": "VenezuelanCitizen", "passport": "VE", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796082848.7103086, "pid": 444237, "tool": "why_can_enter", "args": ["lg-enter-VE-AM-Australiavisa", "VenezuelanCitizen", "AM"]}
+{"ts": 1796082850.416089, "pid": 444252, "tool": "set_team", "args": ["lg-transit-SS-YYZ-Schengenvisa", [{"name": "South Sudan Citizen", "passport": "SS", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082851.9274583, "pid": 444235, "tool": "set_team", "args": ["lg-enter-NP-TR-UKvisa", [{"name": "Traveler", "passport": "NP", "home": "IST", "holds": ["UK visa"]}]]}
+{"ts": 1796082851.928273, "pid": 444252, "tool": "can_transit", "args": ["lg-transit-SS-YYZ-Schengenvisa", "South Sudan Citizen", "YYZ"]}
+{"ts": 1796082853.589851, "pid": 444235, "tool": "why_can_enter", "args": ["lg-enter-NP-TR-UKvisa", "Traveler", "TR"]}
+{"ts": 1796082854.5578446, "pid": 444306, "tool": "set_team", "args": ["lg-enter-CN-PE-CanadaPR", [{"name": "Chinese Citizen", "passport": "CN", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796082856.0175555, "pid": 444306, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-CanadaPR", "Chinese Citizen", "PE"]}
+{"ts": 1796082856.0398247, "pid": 444363, "tool": "set_team", "args": ["lg-enter-CN-CW-Canadavisa", [{"name": "Traveler", "passport": "CN", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082857.7682889, "pid": 444363, "tool": "why_can_enter", "args": ["lg-enter-CN-CW-Canadavisa", "Traveler", "CW"]}
+{"ts": 1796082858.1844466, "pid": 444365, "tool": "set_team", "args": ["lg-enter-SN-TR-Schengenvisa", [{"name": "Traveler", "passport": "SN", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082859.821065, "pid": 444365, "tool": "why_can_enter", "args": ["lg-enter-SN-TR-Schengenvisa", "Traveler", "TR"]}
+{"ts": 1796082863.4896464, "pid": 444441, "tool": "set_team", "args": ["lg-team186-BS", [{"name": "Serbian", "passport": "RS", "home": "IST", "holds": ["US residence permit"]}, {"name": "Tuvaluan", "passport": "TV", "home": "IST", "holds": []}, {"name": "Lesotho", "passport": "LS", "home": "IST", "holds": []}, {"name": "Argentine", "passport": "AR", "home": "IST", "holds": []}]]}
+{"ts": 1796082863.544157, "pid": 444485, "tool": "set_team", "args": ["lg-enter-SN-TR-Schengenresidencepermit", [{"name": "SenegalCitizen", "passport": "SN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796082865.239483, "pid": 444485, "tool": "why_can_enter", "args": ["lg-enter-SN-TR-Schengenresidencepermit", "SenegalCitizen", "TR"]}
+{"ts": 1796082865.5857332, "pid": 444441, "tool": "set_team", "args": ["lg-team186-BS", [{"name": "Serbian", "passport": "RS", "home": "IST", "holds": ["US green card"]}, {"name": "Tuvaluan", "passport": "TV", "home": "IST", "holds": []}, {"name": "Lesotho", "passport": "LS", "home": "IST", "holds": []}, {"name": "Argentine", "passport": "AR", "home": "IST", "holds": []}]]}
+{"ts": 1796082867.8794692, "pid": 444676, "tool": "set_team", "args": ["lg-enter-CN-CL-Japanvisa", [{"name": "Traveler", "passport": "CN", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796082868.6087508, "pid": 444441, "tool": "why_can_enter", "args": ["lg-team186-BS", "Serbian", "BS"]}
+{"ts": 1796082868.6110258, "pid": 444441, "tool": "why_can_enter", "args": ["lg-team186-BS", "Tuvaluan", "BS"]}
+{"ts": 1796082868.6122236, "pid": 444441, "tool": "why_can_enter", "args": ["lg-team186-BS", "Lesotho", "BS"]}
+{"ts": 1796082868.6135335, "pid": 444441, "tool": "why_can_enter", "args": ["lg-team186-BS", "Argentine", "BS"]}
+{"ts": 1796082869.6705127, "pid": 444647, "tool": "set_team", "args": ["lg-team196-GE", [{"name": "Member1", "passport": "SS", "home": "IST", "holds": ["GCC residence permit"]}, {"name": "Member2", "passport": "SO", "home": "IST", "holds": ["GCC residence permit"]}, {"name": "Member3", "passport": "BF", "home": "IST", "holds": ["GCC residence permit"]}, {"name": "Member4", "passport": "CR", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082869.7415054, "pid": 444676, "tool": "why_can_enter", "args": ["lg-enter-CN-CL-Japanvisa", "Traveler", "CL"]}
+{"ts": 1796082869.968469, "pid": 444678, "tool": "set_team", "args": ["lg-enter-IN-PE-Schengenvisa", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082871.677771, "pid": 444678, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-Schengenvisa", "Ravi", "PE"]}
+{"ts": 1796082872.4438689, "pid": 444728, "tool": "set_team", "args": ["lg-transit-GH-CPH-Schengenvisa", [{"name": "Kofi", "passport": "GH", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082872.8996186, "pid": 444647, "tool": "why_can_enter", "args": ["lg-team196-GE", "Member1", "GE"]}
+{"ts": 1796082872.9029145, "pid": 444647, "tool": "why_can_enter", "args": ["lg-team196-GE", "Member2", "GE"]}
+{"ts": 1796082872.904858, "pid": 444647, "tool": "why_can_enter", "args": ["lg-team196-GE", "Member3", "GE"]}
+{"ts": 1796082872.906335, "pid": 444647, "tool": "why_can_enter", "args": ["lg-team196-GE", "Member4", "GE"]}
+{"ts": 1796082874.2429292, "pid": 444728, "tool": "can_transit", "args": ["lg-transit-GH-CPH-Schengenvisa", "Kofi", "CPH"]}
+{"ts": 1796082874.7675996, "pid": 444733, "tool": "set_team", "args": ["lg-enter-IN-SX-UKvisa", [{"home": "IST", "holds": ["UK visa"], "name": "Traveler", "passport": "IN"}]]}
+{"ts": 1796082876.0649257, "pid": 444728, "tool": "why_can_enter", "args": ["lg-transit-GH-CPH-Schengenvisa", "Kofi", "DK"]}
+{"ts": 1796082876.6366436, "pid": 444733, "tool": "why_can_enter", "args": ["lg-enter-IN-SX-UKvisa", "Traveler", "SX"]}
+{"ts": 1796082879.612841, "pid": 444777, "tool": "set_team", "args": ["lg-team190-AG", [{"name": "Person1", "passport": "KE", "home": "IST", "holds": []}, {"name": "Person2", "passport": "AO", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Person3", "passport": "MV", "home": "IST", "holds": []}]]}
+{"ts": 1796082882.273225, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person1", "Antigua and Barbuda"]}
+{"ts": 1796082882.2754498, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person2", "Antigua and Barbuda"]}
+{"ts": 1796082882.2765174, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person3", "Antigua and Barbuda"]}
+{"ts": 1796082882.4195404, "pid": 445400, "tool": "set_team", "args": ["lg-transit-GH-LUX-none", [{"name": "Ghana Citizen", "passport": "GH", "home": "IST", "holds": []}]]}
+{"ts": 1796082883.8864152, "pid": 445400, "tool": "can_transit", "args": ["lg-transit-GH-LUX-none", "Ghana Citizen", "LUX"]}
+{"ts": 1796082884.359336, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person1", "AG"]}
+{"ts": 1796082884.3614376, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person2", "AG"]}
+{"ts": 1796082884.3631887, "pid": 444777, "tool": "why_can_enter", "args": ["lg-team190-AG", "Person3", "AG"]}
+{"ts": 1796082884.8664784, "pid": 445652, "tool": "set_team", "args": ["lg-transit-NP-ARN-none", [{"name": "Nepali Citizen", "passport": "NP", "home": "IST", "holds": []}]]}
+{"ts": 1796082886.4158583, "pid": 445652, "tool": "can_transit", "args": ["lg-transit-NP-ARN-none", "Nepali Citizen", "ARN"]}
+{"ts": 1796082887.0183723, "pid": 445666, "tool": "set_team", "args": ["lg-transit-CG-ARN-none", [{"name": "Kofi", "passport": "CG", "home": "IST", "holds": []}]]}
+{"ts": 1796082889.0927434, "pid": 445666, "tool": "can_transit", "args": ["lg-transit-CG-ARN-none", "Kofi", "ARN"]}
+{"ts": 1796082889.1666832, "pid": 445868, "tool": "set_team", "args": ["lg-transit-PK-CDG-USgreencard", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082890.6172183, "pid": 445868, "tool": "can_transit", "args": ["lg-transit-PK-CDG-USgreencard", "Ali", "CDG"]}
+{"ts": 1796082890.6352239, "pid": 445652, "tool": "why_can_enter", "args": ["lg-transit-NP-ARN-none", "Nepali Citizen", "SE"]}
+{"ts": 1796082891.787417, "pid": 446208, "tool": "set_team", "args": ["lg-transit-RU-PRG-none", [{"name": "Russian Citizen", "passport": "RU", "home": "IST", "holds": []}]]}
+{"ts": 1796082891.9220173, "pid": 446116, "tool": "set_team", "args": ["lg-enter-IN-BS-Irelandvisa", [{"name": "Traveler", "passport": "IN", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796082892.1958177, "pid": 445863, "tool": "set_team", "args": ["lg-transit-MW-AMS-none", [{"name": "Malawi Citizen", "passport": "MW", "home": "IST", "holds": []}]]}
+{"ts": 1796082892.2873096, "pid": 445868, "tool": "why_can_enter", "args": ["lg-transit-PK-CDG-USgreencard", "Ali", "FR"]}
+{"ts": 1796082894.2723298, "pid": 446208, "tool": "can_transit", "args": ["lg-transit-RU-PRG-none", "Russian Citizen", "PRG"]}
+{"ts": 1796082894.293029, "pid": 446116, "tool": "why_can_enter", "args": ["lg-enter-IN-BS-Irelandvisa", "Traveler", "BS"]}
+{"ts": 1796082894.4921196, "pid": 445863, "tool": "can_transit", "args": ["lg-transit-MW-AMS-none", "Malawi Citizen", "AMS"]}
+{"ts": 1796082899.6664898, "pid": 447058, "tool": "set_team", "args": ["lg-transit-KM-ATH-none", [{"name": "Citizen", "passport": "KM", "home": "IST", "holds": []}]]}
+{"ts": 1796082900.3149886, "pid": 447617, "tool": "set_team", "args": ["lg-transit-TZ-FCO-none", [{"name": "Tanzanian Citizen", "passport": "TZ", "home": "IST", "holds": []}]]}
+{"ts": 1796082900.7547095, "pid": 447055, "tool": "set_team", "args": ["lg-team167-TR", [{"name": "Lucia", "passport": "LC", "home": "IST", "holds": []}, {"name": "Cameroon", "passport": "CM", "home": "IST", "holds": []}, {"name": "Madagascar", "passport": "MG", "home": "IST", "holds": []}]]}
+{"ts": 1796082902.2511377, "pid": 447058, "tool": "can_transit", "args": ["lg-transit-KM-ATH-none", "Citizen", "ATH"]}
+{"ts": 1796082904.583092, "pid": 447058, "tool": "why_can_enter", "args": ["lg-transit-KM-ATH-none", "Citizen", "GR"]}
+{"ts": 1796082906.7821078, "pid": 447617, "tool": "can_transit", "args": ["lg-transit-TZ-FCO-none", "Tanzanian Citizen", "FCO"]}
+{"ts": 1796082907.9139645, "pid": 447977, "tool": "set_team", "args": ["lg-enter-CN-PE-Australiavisa", [{"name": "Traveler", "passport": "CN", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796082908.4566908, "pid": 447945, "tool": "set_team", "args": ["lg-transit-LK-BUD-Schengenvisa", [{"name": "Kofi", "passport": "LK", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082908.7335973, "pid": 447055, "tool": "why_can_enter", "args": ["lg-team167-TR", "Lucia", "TR"]}
+{"ts": 1796082908.737019, "pid": 447055, "tool": "why_can_enter", "args": ["lg-team167-TR", "Cameroon", "TR"]}
+{"ts": 1796082908.7385504, "pid": 447055, "tool": "why_can_enter", "args": ["lg-team167-TR", "Madagascar", "TR"]}
+{"ts": 1796082908.76979, "pid": 447617, "tool": "why_can_enter", "args": ["lg-transit-TZ-FCO-none", "Tanzanian Citizen", "IT"]}
+{"ts": 1796082910.1522555, "pid": 447977, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-Australiavisa", "Traveler", "PE"]}
+{"ts": 1796082910.5490768, "pid": 447945, "tool": "can_transit", "args": ["lg-transit-LK-BUD-Schengenvisa", "Kofi", "BUD"]}
+{"ts": 1796082911.0428774, "pid": 447994, "tool": "set_team", "args": ["lg-enter-CU-CW-Canadavisa", [{"name": "CubanCitizen", "passport": "CU", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082912.8222413, "pid": 447994, "tool": "why_can_enter", "args": ["lg-enter-CU-CW-Canadavisa", "CubanCitizen", "CW"]}
+{"ts": 1796082913.9070663, "pid": 447945, "tool": "why_can_enter", "args": ["lg-transit-LK-BUD-Schengenvisa", "Kofi", "HU"]}
+{"ts": 1796082914.3819816, "pid": 447993, "tool": "set_team", "args": ["lg-team197-GE", [{"name": "Kofi", "passport": "KN", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "Maria", "passport": "NI", "home": "IST", "holds": ["UK visa"]}, {"name": "Ahmed", "passport": "PK", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796082915.8670948, "pid": 448022, "tool": "set_team", "args": ["lg-transit-DZ-AMS-none", [{"name": "Ali", "passport": "DZ", "home": "IST", "holds": []}]]}
+{"ts": 1796082917.0314069, "pid": 447993, "tool": "why_can_enter", "args": ["lg-team197-GE", "Kofi", "GE"]}
+{"ts": 1796082917.0351822, "pid": 447993, "tool": "why_can_enter", "args": ["lg-team197-GE", "Maria", "GE"]}
+{"ts": 1796082917.037746, "pid": 447993, "tool": "why_can_enter", "args": ["lg-team197-GE", "Ahmed", "GE"]}
+{"ts": 1796082917.6066878, "pid": 448022, "tool": "can_transit", "args": ["lg-transit-DZ-AMS-none", "Ali", "AMS"]}
+{"ts": 1796082924.2012408, "pid": 448857, "tool": "set_team", "args": ["lg-transit-CO-FCO-none", [{"name": "Colombian Citizen", "passport": "CO", "home": "IST", "holds": []}]]}
+{"ts": 1796082924.5697732, "pid": 448845, "tool": "set_team", "args": ["lg-team168-RS", [{"name": "Person1", "passport": "CV", "home": "IST", "holds": []}, {"name": "Person2", "passport": "BF", "home": "IST", "holds": ["Canada PR"]}, {"name": "Person3", "passport": "RW", "home": "IST", "holds": []}, {"name": "Person4", "passport": "AG", "holds": ["US visa"]}]]}
+{"ts": 1796082925.8545198, "pid": 448857, "tool": "can_transit", "args": ["lg-transit-CO-FCO-none", "Colombian Citizen", "FCO"]}
+{"ts": 1796082926.5093977, "pid": 448845, "tool": "set_team", "args": ["lg-team168-RS", [{"name": "Person1", "passport": "CV", "home": "IST", "holds": []}, {"name": "Person2", "passport": "BF", "home": "IST", "holds": ["Canada PR"]}, {"name": "Person3", "passport": "RW", "home": "IST", "holds": []}, {"name": "Person4", "passport": "AG", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796082928.5882938, "pid": 448923, "tool": "set_team", "args": ["lg-transit-ER-OSL-none", [{"name": "Eritrean", "passport": "ER", "home": "IST", "holds": []}]]}
+{"ts": 1796082928.6193242, "pid": 448857, "tool": "why_can_enter", "args": ["lg-transit-CO-FCO-none", "Colombian Citizen", "IT"]}
+{"ts": 1796082928.8189702, "pid": 448890, "tool": "set_team", "args": ["lg-transit-DJ-SOF-none", [{"name": "DJ Citizen", "passport": "DJ", "home": "IST", "holds": []}]]}
+{"ts": 1796082929.4921207, "pid": 448938, "tool": "set_team", "args": ["lg-transit-KM-LIS-none", [{"name": "Citizen", "passport": "KM", "home": "IST", "holds": []}]]}
+{"ts": 1796082929.5360441, "pid": 448845, "tool": "why_can_enter", "args": ["lg-team168-RS", "Person1", "RS"]}
+{"ts": 1796082929.539587, "pid": 448845, "tool": "why_can_enter", "args": ["lg-team168-RS", "Person2", "RS"]}
+{"ts": 1796082929.5422251, "pid": 448845, "tool": "why_can_enter", "args": ["lg-team168-RS", "Person3", "RS"]}
+{"ts": 1796082929.544201, "pid": 448845, "tool": "why_can_enter", "args": ["lg-team168-RS", "Person4", "RS"]}
+{"ts": 1796082930.494428, "pid": 448923, "tool": "can_transit", "args": ["lg-transit-ER-OSL-none", "Eritrean", "OSL"]}
+{"ts": 1796082931.53613, "pid": 448938, "tool": "can_transit", "args": ["lg-transit-KM-LIS-none", "Citizen", "LIS"]}
+{"ts": 1796082931.5367, "pid": 448890, "tool": "can_transit", "args": ["lg-transit-DJ-SOF-none", "DJ Citizen", "SOF"]}
+{"ts": 1796082932.3326302, "pid": 448943, "tool": "set_team", "args": ["lg-team181-PH", [{"name": "Benin citizen", "passport": "BJ", "home": "IST", "holds": ["UK residence permit"]}, {"name": "Venezuela citizen", "passport": "VE", "home": "IST", "holds": ["Australia visa"]}, {"name": "Cambodia citizen", "passport": "KH", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Nicaragua citizen", "passport": "NI", "home": "IST", "holds": []}, {"name": "Guinea-Bissau citizen", "passport": "GW", "home": "IST", "holds": []}]]}
+{"ts": 1796082932.4710467, "pid": 448895, "tool": "set_team", "args": ["lg-transit-ME-YYZ-none", [{"name": "Citizen", "passport": "ME", "home": "IST", "holds": []}]]}
+{"ts": 1796082934.7570379, "pid": 448895, "tool": "can_transit", "args": ["lg-transit-ME-YYZ-none", "Citizen", "YYZ"]}
+{"ts": 1796082934.8347044, "pid": 448890, "tool": "why_can_enter", "args": ["lg-transit-DJ-SOF-none", "DJ Citizen", "BG"]}
+{"ts": 1796082936.1689048, "pid": 448938, "tool": "why_can_enter", "args": ["lg-transit-KM-LIS-none", "Citizen", "PT"]}
+{"ts": 1796082937.2184181, "pid": 448943, "tool": "why_can_enter", "args": ["lg-team181-PH", "Benin citizen", "PH"]}
+{"ts": 1796082937.2212758, "pid": 448943, "tool": "why_can_enter", "args": ["lg-team181-PH", "Venezuela citizen", "PH"]}
+{"ts": 1796082937.2236304, "pid": 448943, "tool": "why_can_enter", "args": ["lg-team181-PH", "Cambodia citizen", "PH"]}
+{"ts": 1796082937.2259114, "pid": 448943, "tool": "why_can_enter", "args": ["lg-team181-PH", "Nicaragua citizen", "PH"]}
+{"ts": 1796082937.227867, "pid": 448943, "tool": "why_can_enter", "args": ["lg-team181-PH", "Guinea-Bissau citizen", "PH"]}
+{"ts": 1796082940.361929, "pid": 449111, "tool": "set_team", "args": ["lg-transit-PK-CPH-none", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": []}]]}
+{"ts": 1796082941.9206815, "pid": 449111, "tool": "can_transit", "args": ["lg-transit-PK-CPH-none", "Ali", "CPH"]}
+{"ts": 1796082945.0694625, "pid": 449175, "tool": "set_team", "args": ["lg-transit-PK-LIS-Schengenvisa", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082947.4244006, "pid": 449175, "tool": "can_transit", "args": ["lg-transit-PK-LIS-Schengenvisa", "Ali", "LIS"]}
+{"ts": 1796082947.9244914, "pid": 449199, "tool": "set_team", "args": ["lg-team184-DO", [{"name": "Brazilian", "passport": "BR", "home": "IST", "holds": []}, {"name": "Ukrainian", "passport": "UA", "home": "IST", "holds": []}, {"name": "Cuban", "passport": "CU", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082948.7355185, "pid": 449113, "tool": "set_team", "args": ["lg-team189-GE", [{"name": "Nicaraguan", "passport": "NI", "home": "IST", "holds": ["Japan visa"]}, {"name": "Salvadoran", "passport": "SV", "home": "IST", "holds": []}, {"name": "Chinese", "passport": "CN", "home": "IST", "holds": []}]]}
+{"ts": 1796082949.5072942, "pid": 449175, "tool": "why_can_enter", "args": ["lg-transit-PK-LIS-Schengenvisa", "Ali", "PT"]}
+{"ts": 1796082950.253557, "pid": 449238, "tool": "set_team", "args": ["lg-transit-SS-AMS-none", [{"name": "South Sudan Citizen", "passport": "SS", "home": "IST", "holds": []}]]}
+{"ts": 1796082950.8644001, "pid": 449233, "tool": "set_team", "args": ["lg-enter-IN-PE-CanadaPR", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796082950.9950266, "pid": 449199, "tool": "why_can_enter", "args": ["lg-team184-DO", "Brazilian", "DO"]}
+{"ts": 1796082951.0210786, "pid": 449199, "tool": "why_can_enter", "args": ["lg-team184-DO", "Ukrainian", "DO"]}
+{"ts": 1796082951.0224557, "pid": 449199, "tool": "why_can_enter", "args": ["lg-team184-DO", "Cuban", "DO"]}
+{"ts": 1796082951.9667275, "pid": 449113, "tool": "why_can_enter", "args": ["lg-team189-GE", "Nicaraguan", "GE"]}
+{"ts": 1796082951.9693146, "pid": 449113, "tool": "why_can_enter", "args": ["lg-team189-GE", "Salvadoran", "GE"]}
+{"ts": 1796082951.9707453, "pid": 449113, "tool": "why_can_enter", "args": ["lg-team189-GE", "Chinese", "GE"]}
+{"ts": 1796082952.0076895, "pid": 449230, "tool": "set_team", "args": ["lg-transit-ER-WAW-Schengenresidencepermit", [{"name": "Eritrean Citizen", "passport": "ER", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796082952.3332248, "pid": 449238, "tool": "can_transit", "args": ["lg-transit-SS-AMS-none", "South Sudan Citizen", "AMS"]}
+{"ts": 1796082952.8306324, "pid": 449233, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-CanadaPR", "Ravi", "PE"]}
+{"ts": 1796082953.6370203, "pid": 449201, "tool": "set_team", "args": ["lg-enter-EG-TR-Japanvisa", [{"name": "Egyptian", "passport": "EG", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796082953.7435493, "pid": 449230, "tool": "can_transit", "args": ["lg-transit-ER-WAW-Schengenresidencepermit", "Eritrean Citizen", "WAW"]}
+{"ts": 1796082955.4486792, "pid": 449201, "tool": "why_can_enter", "args": ["lg-enter-EG-TR-Japanvisa", "Egyptian", "TR"]}
+{"ts": 1796082955.8410256, "pid": 449230, "tool": "why_can_enter", "args": ["lg-transit-ER-WAW-Schengenresidencepermit", "Eritrean Citizen", "PL"]}
+{"ts": 1796082960.0016146, "pid": 449383, "tool": "set_team", "args": ["lg-enter-PK-TR-USgreencard", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082961.2152476, "pid": 449397, "tool": "set_team", "args": ["lg-transit-MW-MLA-none", [{"name": "Kofi", "passport": "MW", "home": "IST", "holds": []}]]}
+{"ts": 1796082961.6837497, "pid": 449383, "tool": "why_can_enter", "args": ["lg-enter-PK-TR-USgreencard", "Ali", "TR"]}
+{"ts": 1796082964.1948655, "pid": 449397, "tool": "can_transit", "args": ["lg-transit-MW-MLA-none", "Kofi", "MLA"]}
+{"ts": 1796082967.1851277, "pid": 449421, "tool": "set_team", "args": ["lg-team198-PA", [{"name": "Mozambique Citizen", "passport": "MZ", "home": "IST", "holds": ["US visa"]}, {"name": "South Sudan Citizen", "passport": "SS", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "Maldives Citizen", "passport": "MV", "home": "IST", "holds": []}]]}
+{"ts": 1796082967.422264, "pid": 449449, "tool": "set_team", "args": ["lg-enter-BO-CW-USvisa", [{"name": "Kofi", "passport": "BO", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796082969.5865803, "pid": 449457, "tool": "set_team", "args": ["lg-transit-SO-DBV-Canadavisa", [{"name": "Ali", "passport": "SO", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082969.5879445, "pid": 449449, "tool": "why_can_enter", "args": ["lg-enter-BO-CW-USvisa", "Kofi", "CW"]}
+{"ts": 1796082970.5920448, "pid": 449421, "tool": "why_can_enter", "args": ["lg-team198-PA", "Mozambique Citizen", "PA"]}
+{"ts": 1796082970.5965862, "pid": 449421, "tool": "why_can_enter", "args": ["lg-team198-PA", "South Sudan Citizen", "PA"]}
+{"ts": 1796082970.5987175, "pid": 449421, "tool": "why_can_enter", "args": ["lg-team198-PA", "Maldives Citizen", "PA"]}
+{"ts": 1796082971.3272994, "pid": 449466, "tool": "set_team", "args": ["lg-transit-NA-HEL-none", [{"name": "Person1", "passport": "NA", "home": "IST", "holds": []}]]}
+{"ts": 1796082971.35764, "pid": 449447, "tool": "set_team", "args": ["lg-team177-PE", [{"name": "Belarusian", "passport": "BY", "home": "IST", "holds": []}, {"name": "Burkinabe", "passport": "BF", "home": "IST", "holds": []}, {"name": "Malaysian", "passport": "MY", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796082971.6028583, "pid": 449457, "tool": "can_transit", "args": ["lg-transit-SO-DBV-Canadavisa", "Ali", "DBV"]}
+{"ts": 1796082973.8223605, "pid": 449466, "tool": "can_transit", "args": ["lg-transit-NA-HEL-none", "Person1", "HEL"]}
+{"ts": 1796082974.0411255, "pid": 449457, "tool": "why_can_enter", "args": ["lg-transit-SO-DBV-Canadavisa", "Ali", "HR"]}
+{"ts": 1796082974.8104062, "pid": 449447, "tool": "why_can_enter", "args": ["lg-team177-PE", "Belarusian", "PE"]}
+{"ts": 1796082974.8132994, "pid": 449447, "tool": "why_can_enter", "args": ["lg-team177-PE", "Burkinabe", "PE"]}
+{"ts": 1796082974.8148453, "pid": 449447, "tool": "why_can_enter", "args": ["lg-team177-PE", "Malaysian", "PE"]}
+{"ts": 1796082978.1099882, "pid": 449498, "tool": "set_team", "args": ["lg-transit-PS-ORD-Canadavisa", [{"name": "Ali", "passport": "PS", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796082979.8754463, "pid": 449498, "tool": "can_transit", "args": ["lg-transit-PS-ORD-Canadavisa", "Ali", "ORD"]}
+{"ts": 1796082980.9317038, "pid": 449673, "tool": "set_team", "args": ["lg-enter-DO-CL-Schengenvisa", [{"name": "DO citizen", "passport": "DO", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796082982.2636697, "pid": 449667, "tool": "set_team", "args": ["lg-transit-MR-MAD-none", [{"name": "Citizen", "passport": "MR", "home": "IST", "holds": []}]]}
+{"ts": 1796082982.501694, "pid": 449673, "tool": "why_can_enter", "args": ["lg-enter-DO-CL-Schengenvisa", "DO citizen", "CL"]}
+{"ts": 1796082982.6990638, "pid": 449698, "tool": "set_team", "args": ["lg-transit-NG-CUN-none", [{"name": "Nigerian Citizen", "passport": "NG", "home": "IST", "holds": []}]]}
+{"ts": 1796082983.84545, "pid": 449700, "tool": "set_team", "args": ["lg-transit-KI-ORD-none", [{"name": "KI Citizen", "passport": "KI", "home": "IST", "holds": []}]]}
+{"ts": 1796082984.3420224, "pid": 449667, "tool": "can_transit", "args": ["lg-transit-MR-MAD-none", "Citizen", "MAD"]}
+{"ts": 1796082984.9089134, "pid": 449698, "tool": "can_transit", "args": ["lg-transit-NG-CUN-none", "Nigerian Citizen", "CUN"]}
+{"ts": 1796082985.5800927, "pid": 449700, "tool": "can_transit", "args": ["lg-transit-KI-ORD-none", "KI Citizen", "ORD"]}
+{"ts": 1796082990.4369419, "pid": 449806, "tool": "set_team", "args": ["lg-transit-IR-CDG-none", [{"name": "Ali", "passport": "IR", "home": "IST", "holds": []}]]}
+{"ts": 1796082992.0837085, "pid": 449806, "tool": "can_transit", "args": ["lg-transit-IR-CDG-none", "Ali", "CDG"]}
+{"ts": 1796082993.854083, "pid": 449800, "tool": "set_team", "args": ["lg-transit-NG-RIX-none", [{"name": "Nigerian Citizen", "passport": "NG", "home": "IST", "holds": []}]]}
+{"ts": 1796082994.452531, "pid": 449833, "tool": "set_team", "args": ["lg-enter-TH-AE-Australiavisa", [{"name": "ThaiCitizen", "passport": "TH", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796082996.3018253, "pid": 449800, "tool": "can_transit", "args": ["lg-transit-NG-RIX-none", "Nigerian Citizen", "RIX"]}
+{"ts": 1796082996.4852772, "pid": 449833, "tool": "why_can_enter", "args": ["lg-enter-TH-AE-Australiavisa", "ThaiCitizen", "AE"]}
+{"ts": 1796082996.6525228, "pid": 449811, "tool": "set_team", "args": ["lg-transit-MU-ORD-none", [{"name": "Citizen", "passport": "MU", "home": "IST", "holds": []}]]}
+{"ts": 1796082996.9122665, "pid": 449826, "tool": "set_team", "args": ["lg-team166-JM", [{"name": "Afghan", "passport": "AF", "home": "IST", "holds": []}, {"name": "Nigerien", "passport": "NE", "home": "IST", "holds": []}, {"name": "Salvadoran", "passport": "SV", "home": "IST", "holds": ["Ireland visa"]}, {"name": "Belarusian", "passport": "BY", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796082998.1689394, "pid": 449811, "tool": "can_transit", "args": ["lg-transit-MU-ORD-none", "Citizen", "ORD"]}
+{"ts": 1796082999.6808217, "pid": 449826, "tool": "why_can_enter", "args": ["lg-team166-JM", "Afghan", "JM"]}
+{"ts": 1796082999.6839633, "pid": 449826, "tool": "why_can_enter", "args": ["lg-team166-JM", "Nigerien", "JM"]}
+{"ts": 1796082999.6858916, "pid": 449826, "tool": "why_can_enter", "args": ["lg-team166-JM", "Salvadoran", "JM"]}
+{"ts": 1796082999.6872234, "pid": 449826, "tool": "why_can_enter", "args": ["lg-team166-JM", "Belarusian", "JM"]}
+{"ts": 1796082999.9397094, "pid": 449821, "tool": "set_team", "args": ["lg-transit-NG-TLL-none", [{"name": "Nigerian", "passport": "NG", "home": "IST", "holds": []}]]}
+{"ts": 1796083000.0990627, "pid": 449821, "tool": "can_transit", "args": ["lg-transit-NG-TLL-none", "Nigerian", "TLL"]}
+{"ts": 1796083000.8355892, "pid": 449902, "tool": "set_team", "args": ["lg-enter-IQ-TR-Schengenresidencepermit", [{"name": "Ali", "passport": "IQ", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083001.937761, "pid": 449902, "tool": "why_can_enter", "args": ["lg-enter-IQ-TR-Schengenresidencepermit", "Ali", "TR"]}
+{"ts": 1796083003.361437, "pid": 449987, "tool": "set_team", "args": ["lg-transit-IR-KEF-CanadaPR", [{"name": "Ali", "passport": "IR", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083004.8945427, "pid": 449987, "tool": "can_transit", "args": ["lg-transit-IR-KEF-CanadaPR", "Ali", "KEF"]}
+{"ts": 1796083008.4950645, "pid": 450088, "tool": "set_team", "args": ["lg-enter-IN-BS-UKvisa", [{"name": "IndianCitizen", "passport": "IN", "home": "IST", "holds": ["UK visa"]}]]}
+{"ts": 1796083009.7980661, "pid": 450088, "tool": "why_can_enter", "args": ["lg-enter-IN-BS-UKvisa", "IndianCitizen", "BS"]}
+{"ts": 1796083012.33874, "pid": 450101, "tool": "set_team", "args": ["lg-transit-TR-CUN-none", [{"name": "Citizen", "passport": "TR", "home": "IST", "holds": []}]]}
+{"ts": 1796083013.0803912, "pid": 450135, "tool": "set_team", "args": ["lg-transit-MD-LJU-none", [{"name": "Moldovan", "passport": "MD", "home": "IST", "holds": []}]]}
+{"ts": 1796083013.1652124, "pid": 450099, "tool": "set_team", "args": ["lg-team171-AG", [{"name": "Member1", "passport": "SV", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "Member2", "passport": "CO", "home": "IST", "holds": []}, {"name": "Member3", "passport": "VC", "home": "IST", "holds": ["UK residence permit"]}]]}
+{"ts": 1796083013.3775043, "pid": 450101, "tool": "can_transit", "args": ["lg-transit-TR-CUN-none", "Citizen", "CUN"]}
+{"ts": 1796083014.3805883, "pid": 450135, "tool": "can_transit", "args": ["lg-transit-MD-LJU-none", "Moldovan", "LJU"]}
+{"ts": 1796083015.6324797, "pid": 450099, "tool": "why_can_enter", "args": ["lg-team171-AG", "Member1", "AG"]}
+{"ts": 1796083015.63631, "pid": 450099, "tool": "why_can_enter", "args": ["lg-team171-AG", "Member2", "AG"]}
+{"ts": 1796083015.6377492, "pid": 450099, "tool": "why_can_enter", "args": ["lg-team171-AG", "Member3", "AG"]}
+{"ts": 1796083015.7155, "pid": 450094, "tool": "set_team", "args": ["lg-transit-CD-RIX-none", [{"name": "Kofi", "passport": "CD", "home": "IST", "holds": []}]]}
+{"ts": 1796083017.315229, "pid": 450094, "tool": "can_transit", "args": ["lg-transit-CD-RIX-none", "Kofi", "RIX"]}
+{"ts": 1796083018.3079038, "pid": 450214, "tool": "set_team", "args": ["lg-transit-LC-LHR-Australiavisa", [{"name": "LuciaCitizen", "passport": "LC", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796083019.2221012, "pid": 450135, "tool": "why_can_enter", "args": ["lg-transit-MD-LJU-none", "Moldovan", "SI"]}
+{"ts": 1796083019.6377387, "pid": 450214, "tool": "can_transit", "args": ["lg-transit-LC-LHR-Australiavisa", "LuciaCitizen", "LHR"]}
+{"ts": 1796083020.4401844, "pid": 450018, "tool": "set_team", "args": ["lg-team170-AE", [{"name": "Colombian", "passport": "CO", "home": "IST", "holds": ["Australia visa"]}, {"name": "Bangladeshi", "passport": "BD", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Malaysian", "passport": "MY", "home": "IST", "holds": []}, {"name": "Moroccan", "passport": "MA", "home": "IST", "holds": ["UK visa"]}, {"name": "Kosovar", "passport": "XK", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083021.11557, "pid": 450214, "tool": "why_can_enter", "args": ["lg-transit-LC-LHR-Australiavisa", "LuciaCitizen", "GB"]}
+{"ts": 1796083023.8575501, "pid": 450018, "tool": "why_can_enter", "args": ["lg-team170-AE", "Colombian", "AE"]}
+{"ts": 1796083023.8605943, "pid": 450018, "tool": "why_can_enter", "args": ["lg-team170-AE", "Bangladeshi", "AE"]}
+{"ts": 1796083023.862748, "pid": 450018, "tool": "why_can_enter", "args": ["lg-team170-AE", "Malaysian", "AE"]}
+{"ts": 1796083023.8644423, "pid": 450018, "tool": "why_can_enter", "args": ["lg-team170-AE", "Moroccan", "AE"]}
+{"ts": 1796083023.866209, "pid": 450018, "tool": "why_can_enter", "args": ["lg-team170-AE", "Kosovar", "AE"]}
+{"ts": 1796083028.2344813, "pid": 450216, "tool": "set_team", "args": ["lg-transit-PE-CUN-USvisa", [{"name": "Juan", "passport": "PE", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083028.6732452, "pid": 450216, "tool": "can_transit", "args": ["lg-transit-PE-CUN-USvisa", "Juan", "CUN"]}
+{"ts": 1796083030.4156303, "pid": 450330, "tool": "set_team", "args": ["lg-enter-EG-TR-Schengenresidencepermit", [{"name": "Kofi", "passport": "EG", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083031.7606246, "pid": 450330, "tool": "why_can_enter", "args": ["lg-enter-EG-TR-Schengenresidencepermit", "Kofi", "TR"]}
+{"ts": 1796083032.8322628, "pid": 450351, "tool": "set_team", "args": ["lg-team162-TW", [{"name": "Malawi Citizen", "passport": "MW", "home": "IST", "holds": []}, {"name": "Myanmar Citizen", "passport": "MM", "home": "IST", "holds": []}, {"name": "Colombia Citizen", "passport": "CO", "home": "IST", "holds": []}]]}
+{"ts": 1796083033.3313951, "pid": 450216, "tool": "why_can_enter", "args": ["lg-transit-PE-CUN-USvisa", "Juan", "MX"]}
+{"ts": 1796083034.009177, "pid": 450382, "tool": "set_team", "args": ["lg-team160-BM", [{"name": "Serbian", "passport": "RS", "home": "IST", "holds": []}, {"name": "CapeVerdean", "passport": "CV", "home": "IST", "holds": []}, {"name": "Mauritanian", "passport": "MR", "home": "IST", "holds": []}]]}
+{"ts": 1796083034.3380127, "pid": 450423, "tool": "set_team", "args": ["lg-enter-IN-CL-Schengenresidencepermit", [{"name": "Indian Citizen", "passport": "IN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083035.4790323, "pid": 450351, "tool": "why_can_enter", "args": ["lg-team162-TW", "Malawi Citizen", "TW"]}
+{"ts": 1796083035.483233, "pid": 450351, "tool": "why_can_enter", "args": ["lg-team162-TW", "Myanmar Citizen", "TW"]}
+{"ts": 1796083035.485432, "pid": 450351, "tool": "why_can_enter", "args": ["lg-team162-TW", "Colombia Citizen", "TW"]}
+{"ts": 1796083036.1950788, "pid": 450462, "tool": "set_team", "args": ["lg-enter-PH-TR-Schengenresidencepermit", [{"name": "PH Citizen", "passport": "PH", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083036.2725413, "pid": 450423, "tool": "why_can_enter", "args": ["lg-enter-IN-CL-Schengenresidencepermit", "Indian Citizen", "CL"]}
+{"ts": 1796083036.803072, "pid": 450382, "tool": "why_can_enter", "args": ["lg-team160-BM", "Serbian", "BM"]}
+{"ts": 1796083036.80683, "pid": 450382, "tool": "why_can_enter", "args": ["lg-team160-BM", "CapeVerdean", "BM"]}
+{"ts": 1796083036.8085785, "pid": 450382, "tool": "why_can_enter", "args": ["lg-team160-BM", "Mauritanian", "BM"]}
+{"ts": 1796083037.8326724, "pid": 450462, "tool": "why_can_enter", "args": ["lg-enter-PH-TR-Schengenresidencepermit", "PH Citizen", "TR"]}
+{"ts": 1796083041.877864, "pid": 450599, "tool": "set_team", "args": ["lg-enter-IN-CL-USgreencard", [{"name": "Indian Citizen", "passport": "IN", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796083043.2824564, "pid": 450599, "tool": "why_can_enter", "args": ["lg-enter-IN-CL-USgreencard", "Indian Citizen", "CL"]}
+{"ts": 1796083046.543614, "pid": 450572, "tool": "set_team", "args": ["lg-transit-BD-LUX-Japanvisa", [{"name": "Ali", "passport": "BD", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083048.4167504, "pid": 450572, "tool": "can_transit", "args": ["lg-transit-BD-LUX-Japanvisa", "Ali", "LUX"]}
+{"ts": 1796083048.8985837, "pid": 450601, "tool": "set_team", "args": ["lg-enter-AF-TR-USvisa", [{"name": "Ali", "passport": "AF", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083050.2338018, "pid": 450709, "tool": "set_team", "args": ["lg-team194-PA", [{"name": "Egyptian", "passport": "EG", "home": "IST", "holds": ["Canada visa"]}, {"name": "Bahamian", "passport": "BS", "home": "IST", "holds": ["UK residence permit"]}, {"name": "Tuvaluan", "passport": "TV", "home": "IST", "holds": []}, {"name": "Solomon Islander", "passport": "SB", "home": "IST", "holds": ["GCC residence permit"]}, {"name": "Israeli", "passport": "IL", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083051.0364149, "pid": 450601, "tool": "why_can_enter", "args": ["lg-enter-AF-TR-USvisa", "Ali", "TR"]}
+{"ts": 1796083051.5723717, "pid": 450714, "tool": "set_team", "args": ["lg-transit-BD-KEF-none", [{"name": "Bangladeshi Citizen", "passport": "BD", "home": "IST", "holds": []}]]}
+{"ts": 1796083052.0580246, "pid": 450750, "tool": "set_team", "args": ["lg-transit-PK-AKL-none", [{"name": "Ali", "passport": "PK", "home": "IST", "holds": []}]]}
+{"ts": 1796083053.675214, "pid": 450750, "tool": "can_transit", "args": ["lg-transit-PK-AKL-none", "Ali", "AKL"]}
+{"ts": 1796083053.785647, "pid": 450714, "tool": "can_transit", "args": ["lg-transit-BD-KEF-none", "Bangladeshi Citizen", "KEF"]}
+{"ts": 1796083054.2900498, "pid": 450709, "tool": "why_can_enter", "args": ["lg-team194-PA", "Egyptian", "PA"]}
+{"ts": 1796083054.29272, "pid": 450709, "tool": "why_can_enter", "args": ["lg-team194-PA", "Bahamian", "PA"]}
+{"ts": 1796083054.2939274, "pid": 450709, "tool": "why_can_enter", "args": ["lg-team194-PA", "Tuvaluan", "PA"]}
+{"ts": 1796083054.2949605, "pid": 450709, "tool": "why_can_enter", "args": ["lg-team194-PA", "Solomon Islander", "PA"]}
+{"ts": 1796083054.2959626, "pid": 450709, "tool": "why_can_enter", "args": ["lg-team194-PA", "Israeli", "PA"]}
+{"ts": 1796083054.354516, "pid": 450802, "tool": "set_team", "args": ["lg-transit-TG-MAD-USgreencard", [{"name": "Kofi", "passport": "TG", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796083056.1939301, "pid": 450802, "tool": "can_transit", "args": ["lg-transit-TG-MAD-USgreencard", "Kofi", "MAD"]}
+{"ts": 1796083058.0317917, "pid": 450802, "tool": "why_can_enter", "args": ["lg-transit-TG-MAD-USgreencard", "Kofi", "ES"]}
+{"ts": 1796083060.583147, "pid": 450800, "tool": "set_team", "args": ["lg-transit-MN-AKL-none", [{"name": "Mongolian Citizen", "passport": "MN", "home": "IST", "holds": []}]]}
+{"ts": 1796083062.5316477, "pid": 450800, "tool": "can_transit", "args": ["lg-transit-MN-AKL-none", "Mongolian Citizen", "AKL"]}
+{"ts": 1796083065.89272, "pid": 451539, "tool": "set_team", "args": ["lg-enter-NA-AM-GCCresidencepermit", [{"name": "Citizen", "passport": "NA", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796083066.5614152, "pid": 451307, "tool": "set_team", "args": ["lg-transit-LK-OTP-none", [{"name": "Citizen", "passport": "LK", "home": "IST", "holds": []}]]}
+{"ts": 1796083068.6110818, "pid": 451539, "tool": "why_can_enter", "args": ["lg-enter-NA-AM-GCCresidencepermit", "Citizen", "AM"]}
+{"ts": 1796083068.9948564, "pid": 451307, "tool": "can_transit", "args": ["lg-transit-LK-OTP-none", "Citizen", "OTP"]}
+{"ts": 1796083070.0849586, "pid": 452275, "tool": "set_team", "args": ["lg-transit-TN-SYD-none", [{"name": "TunisianCitizen", "passport": "TN", "home": "IST", "holds": []}]]}
+{"ts": 1796083070.329829, "pid": 451960, "tool": "set_team", "args": ["lg-team188-PH", [{"name": "Person1", "passport": "BN", "home": "IST", "holds": []}, {"name": "Person2", "passport": "GD", "home": "IST", "holds": []}, {"name": "Person3", "passport": "AO", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Person4", "passport": "SC", "home": "IST", "holds": []}]]}
+{"ts": 1796083072.2308636, "pid": 452275, "tool": "can_transit", "args": ["lg-transit-TN-SYD-none", "TunisianCitizen", "SYD"]}
+{"ts": 1796083073.1073723, "pid": 452215, "tool": "set_team", "args": ["lg-enter-IN-PE-Schengenresidencepermit", [{"name": "IndianCitizen", "passport": "IN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083073.1302054, "pid": 452112, "tool": "set_team", "args": ["lg-enter-IN-AE-Schengenresidencepermit", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083073.7421358, "pid": 451960, "tool": "why_can_enter", "args": ["lg-team188-PH", "Person1", "PH"]}
+{"ts": 1796083073.7452464, "pid": 451960, "tool": "why_can_enter", "args": ["lg-team188-PH", "Person2", "PH"]}
+{"ts": 1796083073.7469776, "pid": 451960, "tool": "why_can_enter", "args": ["lg-team188-PH", "Person3", "PH"]}
+{"ts": 1796083073.7485259, "pid": 451960, "tool": "why_can_enter", "args": ["lg-team188-PH", "Person4", "PH"]}
+{"ts": 1796083075.4767594, "pid": 452112, "tool": "why_can_enter", "args": ["lg-enter-IN-AE-Schengenresidencepermit", "Ravi", "AE"]}
+{"ts": 1796083075.5235965, "pid": 452215, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-Schengenresidencepermit", "IndianCitizen", "PE"]}
+{"ts": 1796083076.1694067, "pid": 452282, "tool": "set_team", "args": ["lg-team161-QA", [{"name": "Uzbekistan Citizen", "passport": "UZ", "home": "IST", "holds": []}, {"name": "Vietnam Citizen", "passport": "VN", "home": "IST", "holds": ["Australia visa"]}, {"name": "Solomon Islands Citizen", "passport": "SB", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796083076.4628723, "pid": 452456, "tool": "set_team", "args": ["lg-team187-DO", [{"name": "Jamaican", "passport": "JM", "home": "IST", "holds": []}, {"name": "Micronesian", "passport": "FM", "home": "IST", "holds": ["Canada PR"]}, {"name": "Peruvian", "passport": "PE", "home": "IST", "holds": []}]]}
+{"ts": 1796083078.8550904, "pid": 452282, "tool": "why_can_enter", "args": ["lg-team161-QA", "Uzbekistan Citizen", "QA"]}
+{"ts": 1796083078.8578105, "pid": 452282, "tool": "why_can_enter", "args": ["lg-team161-QA", "Vietnam Citizen", "QA"]}
+{"ts": 1796083078.859284, "pid": 452282, "tool": "why_can_enter", "args": ["lg-team161-QA", "Solomon Islands Citizen", "QA"]}
+{"ts": 1796083079.0132694, "pid": 452456, "tool": "why_can_enter", "args": ["lg-team187-DO", "Jamaican", "DO"]}
+{"ts": 1796083079.0169394, "pid": 452456, "tool": "why_can_enter", "args": ["lg-team187-DO", "Micronesian", "DO"]}
+{"ts": 1796083079.018882, "pid": 452456, "tool": "why_can_enter", "args": ["lg-team187-DO", "Peruvian", "DO"]}
+{"ts": 1796083085.3720903, "pid": 452807, "tool": "set_team", "args": ["lg-team179-BM", [{"name": "Vanuatu citizen", "passport": "VU", "home": "IST", "holds": []}, {"name": "Zambia citizen", "passport": "ZM", "holds": ["GCC residence permit"]}, {"name": "St Kitts citizen", "passport": "KN", "home": "IST", "holds": ["UK residence permit"]}]]}
+{"ts": 1796083086.9865074, "pid": 452807, "tool": "set_team", "args": ["lg-team179-BM", [{"name": "Vanuatu citizen", "passport": "VU", "home": "IST", "holds": []}, {"name": "Zambia citizen", "passport": "ZM", "home": "IST", "holds": ["GCC residence permit"]}, {"name": "St Kitts citizen", "passport": "KN", "home": "IST", "holds": ["UK residence permit"]}]]}
+{"ts": 1796083088.9181368, "pid": 452834, "tool": "set_team", "args": ["lg-team175-AM", [{"name": "Person1", "passport": "BA", "home": "IST", "holds": []}, {"name": "Person2", "passport": "DO", "home": "IST", "holds": []}, {"name": "Person3", "passport": "TV", "home": "IST", "holds": []}]]}
+{"ts": 1796083089.3423893, "pid": 452814, "tool": "set_team", "args": ["lg-team195-GE", [{"name": "Ali", "passport": "IQ", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "James", "passport": "KE", "home": "IST", "holds": ["Ireland visa"]}, {"name": "Lani", "passport": "FJ", "home": "IST", "holds": []}, {"name": "Chen", "passport": "TW", "home": "IST", "holds": ["UK visa"]}, {"name": "Youssef", "passport": "LY", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083089.6522565, "pid": 452807, "tool": "why_can_enter", "args": ["lg-team179-BM", "Vanuatu citizen", "BM"]}
+{"ts": 1796083089.6550777, "pid": 452807, "tool": "why_can_enter", "args": ["lg-team179-BM", "Zambia citizen", "BM"]}
+{"ts": 1796083089.6568942, "pid": 452807, "tool": "why_can_enter", "args": ["lg-team179-BM", "St Kitts citizen", "BM"]}
+{"ts": 1796083090.1966658, "pid": 452843, "tool": "set_team", "args": ["lg-transit-TR-FRA-Japanvisa", [{"name": "Ali", "passport": "TR", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083091.9142566, "pid": 452843, "tool": "can_transit", "args": ["lg-transit-TR-FRA-Japanvisa", "Ali", "FRA"]}
+{"ts": 1796083091.984499, "pid": 452834, "tool": "why_can_enter", "args": ["lg-team175-AM", "Person1", "AM"]}
+{"ts": 1796083091.9867857, "pid": 452834, "tool": "why_can_enter", "args": ["lg-team175-AM", "Person2", "AM"]}
+{"ts": 1796083091.988069, "pid": 452834, "tool": "why_can_enter", "args": ["lg-team175-AM", "Person3", "AM"]}
+{"ts": 1796083093.5379255, "pid": 452814, "tool": "why_can_enter", "args": ["lg-team195-GE", "Ali", "GE"]}
+{"ts": 1796083093.5405648, "pid": 452814, "tool": "why_can_enter", "args": ["lg-team195-GE", "James", "GE"]}
+{"ts": 1796083093.543115, "pid": 452814, "tool": "why_can_enter", "args": ["lg-team195-GE", "Lani", "GE"]}
+{"ts": 1796083093.5449648, "pid": 452814, "tool": "why_can_enter", "args": ["lg-team195-GE", "Chen", "GE"]}
+{"ts": 1796083093.5466828, "pid": 452814, "tool": "why_can_enter", "args": ["lg-team195-GE", "Youssef", "GE"]}
+{"ts": 1796083094.8184037, "pid": 452843, "tool": "why_can_enter", "args": ["lg-transit-TR-FRA-Japanvisa", "Ali", "DE"]}
+{"ts": 1796083099.512664, "pid": 453014, "tool": "set_team", "args": ["lg-enter-DO-CL-USvisa", [{"name": "DO citizen", "passport": "DO", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083099.6366997, "pid": 452907, "tool": "set_team", "args": ["lg-enter-BD-TR-USvisa", [{"name": "Citizen", "passport": "BD", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083102.2488003, "pid": 453014, "tool": "why_can_enter", "args": ["lg-enter-DO-CL-USvisa", "DO citizen", "CL"]}
+{"ts": 1796083102.4023309, "pid": 452907, "tool": "why_can_enter", "args": ["lg-enter-BD-TR-USvisa", "Citizen", "TR"]}
+{"ts": 1796083103.3473191, "pid": 452956, "tool": "set_team", "args": ["lg-enter-IN-TW-USvisa", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083104.747179, "pid": 453017, "tool": "set_team", "args": ["lg-team182-BZ", [{"name": "Person1", "passport": "KI", "home": "IST", "holds": []}, {"name": "Person2", "passport": "SB", "home": "IST", "holds": ["UK residence permit"]}, {"name": "Person3", "passport": "TW", "home": "IST", "holds": []}, {"name": "Person4", "passport": "VC", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083106.571231, "pid": 452956, "tool": "why_can_enter", "args": ["lg-enter-IN-TW-USvisa", "Ravi", "TW"]}
+{"ts": 1796083109.2853117, "pid": 453017, "tool": "why_can_enter", "args": ["lg-team182-BZ", "Person1", "BZ"]}
+{"ts": 1796083109.288248, "pid": 453017, "tool": "why_can_enter", "args": ["lg-team182-BZ", "Person2", "BZ"]}
+{"ts": 1796083109.2900813, "pid": 453017, "tool": "why_can_enter", "args": ["lg-team182-BZ", "Person3", "BZ"]}
+{"ts": 1796083109.2915177, "pid": 453017, "tool": "why_can_enter", "args": ["lg-team182-BZ", "Person4", "BZ"]}
+{"ts": 1796083109.9703066, "pid": 453096, "tool": "set_team", "args": ["lg-transit-MN-FCO-none", [{"name": "Mongolian Citizen", "passport": "MN", "home": "IST", "holds": []}]]}
+{"ts": 1796083110.8114123, "pid": 453152, "tool": "set_team", "args": ["lg-enter-CN-PE-Japanvisa", [{"name": "Chen", "passport": "CN", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083112.3679733, "pid": 453096, "tool": "can_transit", "args": ["lg-transit-MN-FCO-none", "Mongolian Citizen", "FCO"]}
+{"ts": 1796083112.5202005, "pid": 453152, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-Japanvisa", "Chen", "PE"]}
+{"ts": 1796083112.7156372, "pid": 453101, "tool": "set_team", "args": ["lg-enter-SN-TR-USvisa", [{"name": "Traveler", "passport": "SN", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083116.2287157, "pid": 453101, "tool": "why_can_enter", "args": ["lg-enter-SN-TR-USvisa", "Traveler", "TR"]}
+{"ts": 1796083116.9782813, "pid": 453154, "tool": "set_team", "args": ["lg-transit-GN-LJU-none", [{"name": "Citizen", "passport": "GN", "home": "IST", "holds": []}]]}
+{"ts": 1796083118.4868572, "pid": 453208, "tool": "set_team", "args": ["lg-team192-BZ", [{"name": "Uzbekistan citizen", "passport": "UZ", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Bahamas citizen", "passport": "BS", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Trinidad and Tobago citizen", "passport": "TT", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083120.0280142, "pid": 453156, "tool": "set_team", "args": ["lg-team191-GE", [{"name": "Colombian", "passport": "CO", "home": "IST", "holds": ["US visa"]}, {"name": "Antiguan", "passport": "AG", "home": "IST", "holds": ["Schengen visa"]}, {"name": "Japanese", "passport": "JP", "home": "IST", "holds": ["Canada visa"]}, {"name": "Tuvaluan", "passport": "TV", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796083120.8466892, "pid": 453243, "tool": "set_team", "args": ["lg-enter-SB-TR-Schengenresidencepermit", [{"name": "Solomon Islands Citizen", "passport": "SB", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083121.2198377, "pid": 453154, "tool": "can_transit", "args": ["lg-transit-GN-LJU-none", "Citizen", "LJU"]}
+{"ts": 1796083122.526881, "pid": 453208, "tool": "why_can_enter", "args": ["lg-team192-BZ", "Uzbekistan citizen", "BZ"]}
+{"ts": 1796083122.5301995, "pid": 453208, "tool": "why_can_enter", "args": ["lg-team192-BZ", "Bahamas citizen", "BZ"]}
+{"ts": 1796083122.5317028, "pid": 453208, "tool": "why_can_enter", "args": ["lg-team192-BZ", "Trinidad and Tobago citizen", "BZ"]}
+{"ts": 1796083123.607087, "pid": 453243, "tool": "why_can_enter", "args": ["lg-enter-SB-TR-Schengenresidencepermit", "Solomon Islands Citizen", "TR"]}
+{"ts": 1796083124.339523, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Colombian", "Georgia"]}
+{"ts": 1796083124.3424082, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Antiguan", "Georgia"]}
+{"ts": 1796083124.3437521, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Japanese", "Georgia"]}
+{"ts": 1796083124.3451154, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Tuvaluan", "Georgia"]}
+{"ts": 1796083126.6870046, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Colombian", "GE"]}
+{"ts": 1796083126.6894636, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Antiguan", "GE"]}
+{"ts": 1796083126.691165, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Japanese", "GE"]}
+{"ts": 1796083126.6928782, "pid": 453156, "tool": "why_can_enter", "args": ["lg-team191-GE", "Tuvaluan", "GE"]}
+{"ts": 1796083128.4931948, "pid": 453397, "tool": "set_team", "args": ["lg-enter-CN-PE-Irelandvisa", [{"name": "ChineseCitizen", "passport": "CN", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796083129.5669098, "pid": 453407, "tool": "set_team", "args": ["lg-transit-LB-ORD-none", [{"name": "Lebanese Citizen", "passport": "LB", "home": "IST", "holds": []}]]}
+{"ts": 1796083130.659663, "pid": 453397, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-Irelandvisa", "ChineseCitizen", "PE"]}
+{"ts": 1796083130.9008515, "pid": 453409, "tool": "set_team", "args": ["lg-enter-IN-PE-Irelandvisa", [{"name": "IndianCitizen", "passport": "IN", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796083131.699309, "pid": 453407, "tool": "can_transit", "args": ["lg-transit-LB-ORD-none", "Lebanese Citizen", "ORD"]}
+{"ts": 1796083132.7704797, "pid": 453409, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-Irelandvisa", "IndianCitizen", "PE"]}
+{"ts": 1796083133.347921, "pid": 453462, "tool": "set_team", "args": ["lg-transit-SY-YYZ-USvisa", [{"name": "Ali", "passport": "SY", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083135.3628352, "pid": 453462, "tool": "can_transit", "args": ["lg-transit-SY-YYZ-USvisa", "Ali", "YYZ"]}
+{"ts": 1796083138.101156, "pid": 453493, "tool": "set_team", "args": ["lg-team173-BQ", [{"name": "Turkmenistan citizen", "passport": "TM", "home": "IST", "holds": ["US green card"]}, {"name": "Brazil citizen", "passport": "BR", "home": "IST", "holds": []}, {"name": "Somalia citizen", "passport": "SO", "home": "IST", "holds": []}, {"name": "North Macedonia citizen", "passport": "MK", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796083139.6688719, "pid": 453525, "tool": "set_team", "args": ["lg-transit-NG-FRA-none", [{"name": "Nigerian Citizen", "passport": "NG", "home": "IST", "holds": []}]]}
+{"ts": 1796083139.6712358, "pid": 453521, "tool": "set_team", "args": ["lg-transit-IR-KEF-none", [{"name": "Iranian", "passport": "IR", "home": "IST", "holds": []}]]}
+{"ts": 1796083141.1810668, "pid": 453541, "tool": "set_team", "args": ["lg-transit-ZM-VNO-none", [{"name": "Zambian Citizen", "passport": "ZM", "home": "IST", "holds": []}]]}
+{"ts": 1796083141.5421152, "pid": 453539, "tool": "set_team", "args": ["lg-enter-IN-AE-UKvisa", [{"name": "IndianCitizen", "passport": "IN", "home": "IST", "holds": ["UK visa"]}]]}
+{"ts": 1796083142.8160555, "pid": 453613, "tool": "set_team", "args": ["lg-enter-CN-PE-USvisa", [{"name": "Li", "passport": "CN", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083142.9945683, "pid": 453521, "tool": "can_transit", "args": ["lg-transit-IR-KEF-none", "Iranian", "KEF"]}
+{"ts": 1796083143.014697, "pid": 453525, "tool": "can_transit", "args": ["lg-transit-NG-FRA-none", "Nigerian Citizen", "FRA"]}
+{"ts": 1796083144.5241408, "pid": 453539, "tool": "why_can_enter", "args": ["lg-enter-IN-AE-UKvisa", "IndianCitizen", "AE"]}
+{"ts": 1796083144.5577452, "pid": 453541, "tool": "can_transit", "args": ["lg-transit-ZM-VNO-none", "Zambian Citizen", "VNO"]}
+{"ts": 1796083144.5733795, "pid": 453493, "tool": "why_can_enter", "args": ["lg-team173-BQ", "Turkmenistan citizen", "BQ"]}
+{"ts": 1796083144.5765662, "pid": 453493, "tool": "why_can_enter", "args": ["lg-team173-BQ", "Brazil citizen", "BQ"]}
+{"ts": 1796083144.5782144, "pid": 453493, "tool": "why_can_enter", "args": ["lg-team173-BQ", "Somalia citizen", "BQ"]}
+{"ts": 1796083144.5795953, "pid": 453493, "tool": "why_can_enter", "args": ["lg-team173-BQ", "North Macedonia citizen", "BQ"]}
+{"ts": 1796083144.6241193, "pid": 453613, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-USvisa", "Li", "PE"]}
+{"ts": 1796083145.8732758, "pid": 453537, "tool": "set_team", "args": ["lg-transit-LY-YYZ-none", [{"home": "IST", "holds": [], "name": "Libyan Citizen", "passport": "LY"}]]}
+{"ts": 1796083147.4378045, "pid": 453537, "tool": "can_transit", "args": ["lg-transit-LY-YYZ-none", "Libyan Citizen", "YYZ"]}
+{"ts": 1796083150.3744986, "pid": 453682, "tool": "set_team", "args": ["lg-enter-ID-TW-UKresidencepermit", [{"name": "Indonesian Citizen", "passport": "ID", "home": "IST", "holds": ["UK residence permit"]}]]}
+{"ts": 1796083152.0510857, "pid": 453682, "tool": "why_can_enter", "args": ["lg-enter-ID-TW-UKresidencepermit", "Indonesian Citizen", "TW"]}
+{"ts": 1796083154.1849234, "pid": 453720, "tool": "set_team", "args": ["lg-transit-NG-ARN-USvisa", [{"name": "Nigerian Citizen", "passport": "NG", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083154.2228875, "pid": 453776, "tool": "set_team", "args": ["lg-enter-DO-BQ-Canadavisa", [{"name": "DO citizen", "passport": "DO", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796083155.3611078, "pid": 453523, "tool": "set_team", "args": ["lg-enter-CN-PE-Canadavisa", [{"home": "IST", "holds": ["Canada visa"], "name": "Citizen", "passport": "CN"}]]}
+{"ts": 1796083155.6475432, "pid": 453523, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-Canadavisa", "Citizen", "PE"]}
+{"ts": 1796083157.0377114, "pid": 453720, "tool": "can_transit", "args": ["lg-transit-NG-ARN-USvisa", "Nigerian Citizen", "ARN"]}
+{"ts": 1796083157.0852325, "pid": 453776, "tool": "why_can_enter", "args": ["lg-enter-DO-BQ-Canadavisa", "DO citizen", "BQ"]}
+{"ts": 1796083159.5752716, "pid": 453720, "tool": "why_can_enter", "args": ["lg-transit-NG-ARN-USvisa", "Nigerian Citizen", "SE"]}
+{"ts": 1796083160.9242463, "pid": 453869, "tool": "set_team", "args": ["lg-enter-PH-AE-Australiavisa", [{"name": "PH citizen", "passport": "PH", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796083160.9285252, "pid": 453862, "tool": "set_team", "args": ["lg-enter-SA-AR-CanadaPR", [{"name": "Saudi Citizen", "passport": "SA", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083162.3604486, "pid": 453874, "tool": "set_team", "args": ["lg-enter-IN-AE-Schengenvisa", [{"name": "Ravi", "passport": "IN", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796083162.3884442, "pid": 453869, "tool": "why_can_enter", "args": ["lg-enter-PH-AE-Australiavisa", "PH citizen", "AE"]}
+{"ts": 1796083162.4752922, "pid": 453862, "tool": "why_can_enter", "args": ["lg-enter-SA-AR-CanadaPR", "Saudi Citizen", "AR"]}
+{"ts": 1796083163.4457078, "pid": 453874, "tool": "why_can_enter", "args": ["lg-enter-IN-AE-Schengenvisa", "Ravi", "AE"]}
+{"ts": 1796083165.8697612, "pid": 453884, "tool": "set_team", "args": ["lg-transit-SL-SYD-none", [{"name": "Kofi", "passport": "SL", "home": "IST", "holds": []}]]}
+{"ts": 1796083167.1518059, "pid": 453884, "tool": "can_transit", "args": ["lg-transit-SL-SYD-none", "Kofi", "SYD"]}
+{"ts": 1796083167.2506826, "pid": 453879, "tool": "set_team", "args": ["lg-enter-SB-TR-USgreencard", [{"name": "Solomon Islands Citizen", "passport": "SB", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796083168.2258391, "pid": 453879, "tool": "why_can_enter", "args": ["lg-enter-SB-TR-USgreencard", "Solomon Islands Citizen", "TR"]}
+{"ts": 1796083169.6865463, "pid": 453967, "tool": "set_team", "args": ["lg-transit-BF-MAD-none", [{"name": "Kofi", "passport": "BF", "home": "IST", "holds": []}]]}
+{"ts": 1796083170.575529, "pid": 454038, "tool": "set_team", "args": ["lg-enter-CU-BQ-USvisa", [{"name": "CubanCitizen", "passport": "CU", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083171.0482953, "pid": 453967, "tool": "can_transit", "args": ["lg-transit-BF-MAD-none", "Kofi", "MAD"]}
+{"ts": 1796083172.2290685, "pid": 454038, "tool": "why_can_enter", "args": ["lg-enter-CU-BQ-USvisa", "CubanCitizen", "BQ"]}
+{"ts": 1796083173.9535115, "pid": 453962, "tool": "set_team", "args": ["lg-transit-CV-AKL-none", [{"name": "CV Citizen", "passport": "CV", "home": "IST", "holds": []}]]}
+{"ts": 1796083175.2975135, "pid": 454043, "tool": "set_team", "args": ["lg-transit-CD-CPH-none", [{"name": "Kofi", "passport": "CD", "home": "IST", "holds": []}]]}
+{"ts": 1796083175.6432126, "pid": 453962, "tool": "can_transit", "args": ["lg-transit-CV-AKL-none", "CV Citizen", "AKL"]}
+{"ts": 1796083177.081989, "pid": 454043, "tool": "can_transit", "args": ["lg-transit-CD-CPH-none", "Kofi", "CPH"]}
+{"ts": 1796083179.3476794, "pid": 454107, "tool": "set_team", "args": ["lg-enter-VN-AE-CanadaPR", [{"name": "Vietnamese Citizen", "passport": "VN", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083180.6076462, "pid": 454155, "tool": "set_team", "args": ["lg-enter-HT-CW-Canadavisa", [{"name": "HaitianCitizen", "passport": "HT", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796083180.6674402, "pid": 454107, "tool": "why_can_enter", "args": ["lg-enter-VN-AE-CanadaPR", "Vietnamese Citizen", "AE"]}
+{"ts": 1796083182.5761404, "pid": 454155, "tool": "why_can_enter", "args": ["lg-enter-HT-CW-Canadavisa", "HaitianCitizen", "CW"]}
+{"ts": 1796083185.731906, "pid": 454140, "tool": "set_team", "args": ["lg-team185-AG", [{"name": "Belize citizen", "passport": "BZ", "home": "IST", "holds": ["Canada PR"]}, {"name": "Ethiopia citizen", "passport": "ET", "home": "IST", "holds": ["UK residence permit"]}, {"name": "Jamaica citizen", "passport": "JM", "home": "IST", "holds": []}]]}
+{"ts": 1796083185.9156585, "pid": 454259, "tool": "set_team", "args": ["lg-enter-CN-AR-Japanvisa", [{"name": "Li", "passport": "CN", "home": "IST", "holds": ["Japan visa"]}]]}
+{"ts": 1796083189.4450226, "pid": 454259, "tool": "why_can_enter", "args": ["lg-enter-CN-AR-Japanvisa", "Li", "AR"]}
+{"ts": 1796083189.5747786, "pid": 454254, "tool": "set_team", "args": ["lg-enter-CN-CL-GCCresidencepermit", [{"name": "Traveler", "passport": "CN", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796083190.5719206, "pid": 454140, "tool": "why_can_enter", "args": ["lg-team185-AG", "Belize citizen", "AG"]}
+{"ts": 1796083190.5755134, "pid": 454140, "tool": "why_can_enter", "args": ["lg-team185-AG", "Ethiopia citizen", "AG"]}
+{"ts": 1796083190.5772848, "pid": 454140, "tool": "why_can_enter", "args": ["lg-team185-AG", "Jamaica citizen", "AG"]}
+{"ts": 1796083191.9766417, "pid": 454254, "tool": "why_can_enter", "args": ["lg-enter-CN-CL-GCCresidencepermit", "Traveler", "CL"]}
+{"ts": 1796083194.3509233, "pid": 454338, "tool": "set_team", "args": ["lg-transit-SD-CDG-USgreencard", [{"name": "SudanCitizen", "passport": "SD", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796083195.9061832, "pid": 454338, "tool": "can_transit", "args": ["lg-transit-SD-CDG-USgreencard", "SudanCitizen", "CDG"]}
+{"ts": 1796083197.5826743, "pid": 454322, "tool": "set_team", "args": ["lg-transit-MM-AKL-none", [{"name": "Myanmar Citizen", "passport": "MM", "home": "IST", "holds": []}]]}
+{"ts": 1796083198.0483139, "pid": 454311, "tool": "set_team", "args": ["lg-team180-BQ", [{"name": "Mauritian", "passport": "MU", "home": "IST", "holds": []}, {"name": "Argentinian", "passport": "AR", "home": "IST", "holds": []}, {"name": "NorthKorean", "passport": "KP", "home": "IST", "holds": ["Australia visa"]}, {"name": "Comorosian", "passport": "KM", "home": "IST", "holds": ["US visa"]}, {"name": "Filipino", "passport": "PH", "home": "IST", "holds": ["GCC residence permit"]}]]}
+{"ts": 1796083198.0692368, "pid": 454320, "tool": "set_team", "args": ["lg-team163-AE", [{"name": "Grenada citizen", "passport": "GD", "home": "IST", "holds": []}, {"name": "Mexico citizen", "passport": "MX", "home": "IST", "holds": ["UK residence permit"]}, {"name": "Kenya citizen", "passport": "KE", "home": "IST", "holds": []}]]}
+{"ts": 1796083198.1124415, "pid": 454338, "tool": "why_can_enter", "args": ["lg-transit-SD-CDG-USgreencard", "SudanCitizen", "FR"]}
+{"ts": 1796083199.2820055, "pid": 454322, "tool": "can_transit", "args": ["lg-transit-MM-AKL-none", "Myanmar Citizen", "AKL"]}
+{"ts": 1796083200.6770146, "pid": 454438, "tool": "set_team", "args": ["lg-transit-BO-KEF-none", [{"name": "Bolivian Citizen", "passport": "BO", "home": "IST", "holds": []}]]}
+{"ts": 1796083201.5277102, "pid": 454320, "tool": "why_can_enter", "args": ["lg-team163-AE", "Grenada citizen", "AE"]}
+{"ts": 1796083201.5305634, "pid": 454320, "tool": "why_can_enter", "args": ["lg-team163-AE", "Mexico citizen", "AE"]}
+{"ts": 1796083201.5325723, "pid": 454320, "tool": "why_can_enter", "args": ["lg-team163-AE", "Kenya citizen", "AE"]}
+{"ts": 1796083202.7111027, "pid": 454311, "tool": "why_can_enter", "args": ["lg-team180-BQ", "Mauritian", "BQ"]}
+{"ts": 1796083202.7138515, "pid": 454311, "tool": "why_can_enter", "args": ["lg-team180-BQ", "Argentinian", "BQ"]}
+{"ts": 1796083202.715225, "pid": 454311, "tool": "why_can_enter", "args": ["lg-team180-BQ", "NorthKorean", "BQ"]}
+{"ts": 1796083202.7165382, "pid": 454311, "tool": "why_can_enter", "args": ["lg-team180-BQ", "Comorosian", "BQ"]}
+{"ts": 1796083202.7179666, "pid": 454311, "tool": "why_can_enter", "args": ["lg-team180-BQ", "Filipino", "BQ"]}
+{"ts": 1796083202.8124335, "pid": 454438, "tool": "can_transit", "args": ["lg-transit-BO-KEF-none", "Bolivian Citizen", "KEF"]}
+{"ts": 1796083205.6200495, "pid": 454624, "tool": "set_team", "args": ["lg-enter-CN-PE-Schengenresidencepermit", [{"name": "Chinese citizen", "passport": "CN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083205.894687, "pid": 454612, "tool": "set_team", "args": ["lg-enter-IN-BS-Schengenresidencepermit", [{"name": "Kofi", "passport": "IN", "home": "IST", "holds": ["Schengen residence permit"]}]]}
+{"ts": 1796083208.8274536, "pid": 454612, "tool": "why_can_enter", "args": ["lg-enter-IN-BS-Schengenresidencepermit", "Kofi", "BS"]}
+{"ts": 1796083208.9407752, "pid": 454624, "tool": "why_can_enter", "args": ["lg-enter-CN-PE-Schengenresidencepermit", "Chinese citizen", "PE"]}
+{"ts": 1796083211.7714522, "pid": 454823, "tool": "set_team", "args": ["lg-enter-LK-TR-Irelandvisa", [{"name": "Sri Lankan Citizen", "passport": "LK", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796083212.2394106, "pid": 454771, "tool": "set_team", "args": ["lg-enter-IN-CL-USvisa", [{"name": "Kofi", "passport": "IN", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083213.5695274, "pid": 454823, "tool": "why_can_enter", "args": ["lg-enter-LK-TR-Irelandvisa", "Sri Lankan Citizen", "TR"]}
+{"ts": 1796083215.1873927, "pid": 454771, "tool": "why_can_enter", "args": ["lg-enter-IN-CL-USvisa", "Kofi", "CL"]}
+{"ts": 1796083218.0596137, "pid": 454934, "tool": "set_team", "args": ["lg-enter-EG-TR-Irelandvisa", [{"name": "Ahmed", "passport": "EG", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796083219.6576607, "pid": 454934, "tool": "why_can_enter", "args": ["lg-enter-EG-TR-Irelandvisa", "Ahmed", "TR"]}
+{"ts": 1796083219.7813616, "pid": 454932, "tool": "set_team", "args": ["lg-transit-XK-BUD-none", [{"name": "Kosovo Citizen", "passport": "XK", "home": "IST", "holds": []}]]}
+{"ts": 1796083220.476039, "pid": 454908, "tool": "set_team", "args": ["lg-transit-XK-AKL-none", [{"name": "Kosovo Citizen", "passport": "XK", "home": "IST", "holds": []}]]}
+{"ts": 1796083220.9220264, "pid": 454832, "tool": "set_team", "args": ["lg-enter-IN-TW-UKvisa", [{"home": "IST", "holds": ["UK visa"], "name": "Ravi", "passport": "IN"}]]}
+{"ts": 1796083221.8113585, "pid": 454932, "tool": "can_transit", "args": ["lg-transit-XK-BUD-none", "Kosovo Citizen", "BUD"]}
+{"ts": 1796083223.1430874, "pid": 454908, "tool": "can_transit", "args": ["lg-transit-XK-AKL-none", "Kosovo Citizen", "AKL"]}
+{"ts": 1796083223.1690574, "pid": 454832, "tool": "why_can_enter", "args": ["lg-enter-IN-TW-UKvisa", "Ravi", "TW"]}
+{"ts": 1796083224.040076, "pid": 454806, "tool": "set_team", "args": ["lg-team176-AM", [{"name": "Congo", "passport": "CD", "home": "IST", "holds": []}, {"name": "Germany", "passport": "DE", "home": "IST", "holds": []}, {"name": "Tuvalu", "passport": "TV", "home": "IST", "holds": []}, {"name": "Japan", "passport": "JP", "home": "IST", "holds": ["Japan visa"]}, {"name": "Jamaica", "passport": "JM", "home": "IST", "holds": []}]]}
+{"ts": 1796083225.6182928, "pid": 454932, "tool": "why_can_enter", "args": ["lg-transit-XK-BUD-none", "Kosovo Citizen", "HU"]}
+{"ts": 1796083228.0654228, "pid": 455040, "tool": "set_team", "args": ["lg-transit-SY-ZRH-Irelandvisa", [{"name": "Ali", "passport": "SY", "home": "IST", "holds": ["Ireland visa"]}]]}
+{"ts": 1796083229.5020542, "pid": 455016, "tool": "set_team", "args": ["lg-enter-TH-AE-Canadavisa", [{"name": "ThaiCitizen", "passport": "TH", "home": "IST", "holds": ["Canada visa"]}]]}
+{"ts": 1796083229.5703137, "pid": 454806, "tool": "why_can_enter", "args": ["lg-team176-AM", "Congo", "AM"]}
+{"ts": 1796083229.573904, "pid": 454806, "tool": "why_can_enter", "args": ["lg-team176-AM", "Germany", "AM"]}
+{"ts": 1796083229.5759935, "pid": 454806, "tool": "why_can_enter", "args": ["lg-team176-AM", "Tuvalu", "AM"]}
+{"ts": 1796083229.5777924, "pid": 454806, "tool": "why_can_enter", "args": ["lg-team176-AM", "Japan", "AM"]}
+{"ts": 1796083229.579463, "pid": 454806, "tool": "why_can_enter", "args": ["lg-team176-AM", "Jamaica", "AM"]}
+{"ts": 1796083229.7253346, "pid": 455040, "tool": "can_transit", "args": ["lg-transit-SY-ZRH-Irelandvisa", "Ali", "ZRH"]}
+{"ts": 1796083231.310979, "pid": 455016, "tool": "why_can_enter", "args": ["lg-enter-TH-AE-Canadavisa", "ThaiCitizen", "AE"]}
+{"ts": 1796083232.4833045, "pid": 455040, "tool": "why_can_enter", "args": ["lg-transit-SY-ZRH-Irelandvisa", "Ali", "CH"]}
+{"ts": 1796083235.0855803, "pid": 455134, "tool": "set_team", "args": ["lg-enter-CN-AR-USvisa", [{"name": "Li", "passport": "CN", "home": "IST", "holds": ["US visa"]}]]}
+{"ts": 1796083237.478922, "pid": 455134, "tool": "why_can_enter", "args": ["lg-enter-CN-AR-USvisa", "Li", "AR"]}
+{"ts": 1796083239.9258256, "pid": 455161, "tool": "set_team", "args": ["lg-enter-IN-BS-CanadaPR", [{"name": "Indian Citizen", "passport": "IN", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083240.2694194, "pid": 455163, "tool": "set_team", "args": ["lg-enter-LK-TR-CanadaPR", [{"name": "Sri Lankan Citizen", "passport": "LK", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083240.4795742, "pid": 455132, "tool": "set_team", "args": ["lg-enter-EG-TR-Schengenvisa", [{"name": "Ahmed", "passport": "EG", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796083241.5508873, "pid": 455161, "tool": "why_can_enter", "args": ["lg-enter-IN-BS-CanadaPR", "Indian Citizen", "BS"]}
+{"ts": 1796083242.4277217, "pid": 455127, "tool": "set_team", "args": ["lg-team169-QA", [{"name": "Person1", "passport": "AG", "home": "IST", "holds": ["US green card"]}, {"name": "Person2", "passport": "GT", "home": "IST", "holds": []}, {"name": "Person3", "passport": "CO", "home": "IST", "holds": ["US green card"]}, {"name": "Person4", "passport": "CV", "home": "IST", "holds": ["Schengen visa"]}]]}
+{"ts": 1796083242.8145552, "pid": 455132, "tool": "why_can_enter", "args": ["lg-enter-EG-TR-Schengenvisa", "Ahmed", "TR"]}
+{"ts": 1796083242.8193033, "pid": 455163, "tool": "why_can_enter", "args": ["lg-enter-LK-TR-CanadaPR", "Sri Lankan Citizen", "TR"]}
+{"ts": 1796083244.104417, "pid": 455229, "tool": "set_team", "args": ["lg-transit-JM-LHR-Australiavisa", [{"name": "JamaicanCitizen", "passport": "JM", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796083246.7470767, "pid": 455127, "tool": "why_can_enter", "args": ["lg-team169-QA", "Person1", "QA"]}
+{"ts": 1796083246.7506163, "pid": 455127, "tool": "why_can_enter", "args": ["lg-team169-QA", "Person2", "QA"]}
+{"ts": 1796083246.7525184, "pid": 455127, "tool": "why_can_enter", "args": ["lg-team169-QA", "Person3", "QA"]}
+{"ts": 1796083246.7540205, "pid": 455127, "tool": "why_can_enter", "args": ["lg-team169-QA", "Person4", "QA"]}
+{"ts": 1796083247.4257805, "pid": 455229, "tool": "can_transit", "args": ["lg-transit-JM-LHR-Australiavisa", "JamaicanCitizen", "LHR"]}
+{"ts": 1796083248.8339567, "pid": 455229, "tool": "why_can_enter", "args": ["lg-transit-JM-LHR-Australiavisa", "JamaicanCitizen", "GB"]}
+{"ts": 1796083253.4374895, "pid": 455360, "tool": "set_team", "args": ["lg-transit-IR-CPH-none", [{"name": "Iranian", "passport": "IR", "home": "IST", "holds": []}]]}
+{"ts": 1796083255.0257587, "pid": 455312, "tool": "set_team", "args": ["lg-team165-AE", [{"name": "Person1", "passport": "BI", "home": "IST", "holds": ["Canada PR"]}, {"name": "Person2", "passport": "DO", "home": "IST", "holds": []}, {"name": "Person3", "passport": "KM", "home": "IST", "holds": ["Canada PR"]}, {"name": "Person4", "passport": "VC", "home": "IST", "holds": ["Schengen residence permit"]}, {"name": "Person5", "passport": "VE", "home": "IST", "holds": []}]]}
+{"ts": 1796083255.0520043, "pid": 455358, "tool": "set_team", "args": ["lg-enter-GQ-TR-CanadaPR", [{"name": "Citizen", "passport": "GQ", "home": "IST", "holds": ["Canada PR"]}]]}
+{"ts": 1796083255.0527143, "pid": 455360, "tool": "can_transit", "args": ["lg-transit-IR-CPH-none", "Iranian", "CPH"]}
+{"ts": 1796083256.340774, "pid": 455406, "tool": "set_team", "args": ["lg-enter-CN-CL-Australiavisa", [{"name": "Traveler", "passport": "CN", "home": "IST", "holds": ["Australia visa"]}]]}
+{"ts": 1796083257.3449008, "pid": 455358, "tool": "why_can_enter", "args": ["lg-enter-GQ-TR-CanadaPR", "Citizen", "TR"]}
+{"ts": 1796083258.2409563, "pid": 455406, "tool": "why_can_enter", "args": ["lg-enter-CN-CL-Australiavisa", "Traveler", "CL"]}
+{"ts": 1796083259.3097823, "pid": 455312, "tool": "why_can_enter", "args": ["lg-team165-AE", "Person1", "AE"]}
+{"ts": 1796083259.3131104, "pid": 455312, "tool": "why_can_enter", "args": ["lg-team165-AE", "Person2", "AE"]}
+{"ts": 1796083259.3148568, "pid": 455312, "tool": "why_can_enter", "args": ["lg-team165-AE", "Person3", "AE"]}
+{"ts": 1796083259.3175437, "pid": 455312, "tool": "why_can_enter", "args": ["lg-team165-AE", "Person4", "AE"]}
+{"ts": 1796083259.3197472, "pid": 455312, "tool": "why_can_enter", "args": ["lg-team165-AE", "Person5", "AE"]}
+{"ts": 1796083263.5388143, "pid": 455402, "tool": "set_team", "args": ["lg-enter-IN-PE-USgreencard", [{"name": "Traveler", "passport": "IN", "home": "IST", "holds": ["US green card"]}]]}
+{"ts": 1796083265.3784783, "pid": 455402, "tool": "why_can_enter", "args": ["lg-enter-IN-PE-USgreencard", "Traveler", "PE"]}
