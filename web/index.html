@@ -28,15 +28,11 @@
 
 <section class="wrap hero">
   <p class="kicker">Borderless, a meeting planner for teams with mixed passports.</p>
-  <h1>Five passports.<br>One place to meet.</h1>
+  <h1>Five passports.<br class="m"> One place to meet.</h1>
   <a class="hero-stat" id="hero-stat" href="#numbers" hidden></a>
   <p class="sub">Add who's coming and the visas they already hold. Borderless finds every country all of you can
-    enter, routes each person around layovers that would refuse them, and names the one visa that opens the most.</p>
-  <div class="cta">
-    <a class="pill fill" href="#planner">Try it here</a>
-    <a class="pill line" href="https://github.com/yigitcankzl/borderless">View the source</a>
-  </div>
-  <p class="meta">Free and open source. No account, no server: the Relate graph database runs in this tab as WebAssembly.</p>
+    enter, routes each person around layovers that would refuse them, and names the one visa that opens the most.
+    No server: the Relate graph database runs in this tab as WebAssembly.</p>
 </section>
 
 <section class="stage-wrap" id="planner" aria-label="Planner">
@@ -112,8 +108,8 @@
       <div class="tile"><b data-k="Country">–</b><span>countries</span></div>
       <div class="tile"><b data-k="Airport">–</b><span>airports</span></div>
       <div class="tile"><b data-k="FLIGHT">–</b><span>direct flights</span></div>
-      <div class="tile"><b data-k="ENTRY">–</b><span>visa-free, on-arrival and eTA rules</span></div>
-      <div class="tile"><b data-k="rules">–</b><span>hand-curated rules, each with a source</span></div>
+      <div class="tile"><b data-k="ENTRY">–</b><span>passport rules</span></div>
+      <div class="tile"><b data-k="rules">–</b><span>curated rules, each cited</span></div>
     </div>
 
     <div class="charts">
@@ -138,7 +134,7 @@
         </figcaption>
         <div class="seg" id="doc-seg" role="tablist" aria-label="Document"></div>
         <div class="hbars" id="unlock-bars" role="list"></div>
-        <p class="note">Live Cypher over <code>UNLOCKS</code> edges in this tab. Counts rules that need no visa application,
+        <p class="note">Live Cypher over <code>(:Document)-[:GRANTS]->(:EntryRule)-[:INTO]->(:Country)</code> paths in this tab. Counts rules that need no visa application,
           plus the issuing countries (all 29 Schengen states for a Schengen visa). Hover a bar for the list.</p>
       </figure>
     </div>
@@ -150,18 +146,18 @@
     <h2 class="title">Every answer is a path<br>through one graph.</h2>
     <p class="lede">Passports, visas, airports, flights and transit rules are nodes and relationships in a single
       <a href="https://relatedb.ai">Relate</a> graph. "Can Juan connect in Atlanta?" is a path from Juan, through his
-      passport, to the country the airport is in, and the rule edge on the way.</p>
+      passport, to the transit rule at the country the airport is in, and the page that rule cites.</p>
     <div class="how-grid">
     <figure class="card schema-card">
       <figcaption><b>The model</b> · live counts from the graph in this tab</figcaption>
-      <svg id="schema" viewBox="0 0 860 360" role="img" aria-label="Graph schema: Person, Team, Document, Country, Airport and the relationships between them"></svg>
+      <svg id="schema" viewBox="0 0 860 360" role="img" aria-label="Graph schema: Person, Team, Document, EntryRule, TransitRule, Source, Country, Airport and the relationships between them"></svg>
     </figure>
 
     <div class="card flow-card">
       <p class="card-title"><b>One store, three ways in</b></p>
       <ol class="flow">
         <li><span class="fk">Sources</span>Passport Index (39k passport rules), airline-route-data (59k flights),
-          861 hand-curated rules, each with a source URL and a quote</li>
+          360 hand-curated rules as nodes, each citing its source page with a quote</li>
         <li><span class="fk">build.py</span>loads everything with batched <code>UNWIND</code> into one file:
           <code>data/borderless.rl</code>, 22 MB, committed to the repo</li>
         <li class="fork"><span class="fk">Same Cypher, three clients</span>
@@ -191,8 +187,8 @@
         closes them.</p></div>
       <div><h3>One visa away</h3><p>For each person and each document they don't hold, how many new meeting places it
         would open. One click re-plans with it.</p></div>
-      <div><h3>Shows its work</h3><p>Every answer is one Cypher statement, the same one the CLI and the MCP server
-        run. Open "Cypher behind this answer" to read it and see how long it took.</p></div>
+      <div><h3>Shows its work</h3><p>Every check is one Cypher statement, the same one the CLI and the MCP server
+        run, and a refusal comes back as a path through the graph. Open "Cypher behind this answer" to read it.</p></div>
     </div>
   </div>
 </section>
@@ -219,12 +215,13 @@
 <section class="res" id="agents">
   <div class="wrap">
     <h2 class="title">Agents get it right<br>with the graph.</h2>
-    <p class="lede">200 yes/no visa and transit questions sampled from officially sourced rules. Three open models
+    <p class="lede">200 yes/no visa and transit questions sampled from the curated rules. Three open models
       answer from memory, then again with the Borderless MCP server as their tools.</p>
     <div class="nums">
       <div class="num-card"><b id="ev-mem">–</b><span>from memory, average of 3 models</span></div>
       <div class="num-card us"><b id="ev-mcp">–</b><span>with Borderless MCP</span></div>
     </div>
+    <p class="ev-ind" id="ev-ind"></p>
     <figure class="card chart ev-chart">
       <figcaption class="ev-head">
         <p class="chart-kicker">Correct answers out of 200, per model</p>
@@ -242,7 +239,8 @@ pip install -e .        <span class="c"># in a clone of the repo</span>
 <span class="c"># tools the agent gets</span>
 set_team · where_can_we_meet · can_transit · why_can_enter
 plan_route · best_visa_to_get · list_documents</pre>
-      <p class="note">Questions with cited answers: <code>eval/large.jsonl</code> (made by <code>eval/make_large.py</code>).
+      <p class="note">Questions and expected answers: <code>eval/large.jsonl</code> (made by <code>eval/make_large.py</code>);
+        independent check: <code>eval/spotcheck-answers.jsonl</code> (<code>eval/spotcheck.py</code>).
         Every answer and every tool call: <code>eval/results-*.jsonl</code>, <code>eval/mcp-calls-*.jsonl</code>.
         Rerun: <code>python eval/run.py api --model … [--mcp]</code>, then <code>python eval/summary.py</code>.
         On 20 hand-picked 2025–26 rule changes, Gemini went from 14/20 to 20/20 with the Borderless tools.</p>

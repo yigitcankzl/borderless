@@ -170,7 +170,8 @@ async def plan_route(team: str, person: str, airport: str) -> dict:
 async def can_transit(team: str, person: str, airport: str) -> dict:
     """Whether a member may change planes airside at this airport (IATA code) without a visa they lack: an
     airport transit visa rule for their passport (minus held documents that exempt them), or a hub with no
-    airside transit (US, Canada, ...) that they cannot enter. Returns the refusing rule with its source."""
+    airside transit (US, Canada, ...) that they cannot enter. Returns each refusing rule with its sources, the
+    refusal as a path through the graph (path_nodes, path_rels), and `fixes`: documents that would lift it."""
     return await on_db(_can_transit, team, person, airport)
 
 

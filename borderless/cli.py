@@ -1,6 +1,7 @@
 """borderless — where can a mixed-passport team meet, and how does everyone get there legally?"""
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import relate
@@ -11,6 +12,27 @@ from .build import STORE, build, working_store
 
 def fmt_minutes(m):
     return f"{m // 60}h{m % 60:02d}"
+
+
+def fmt_path(b):
+    """A refusal path as Cypher returned it: (Juan)-[:CITIZEN_OF]->(Mexico)-[:ENTRY {required}]->(...)"""
+    out = ""
+    for i, n in enumerate(b["path_nodes"]):
+        out += f"(:{n['label']} {n['name']})" if n["label"] == "TransitRule" else f"({n['name']})"
+        if i < len(b["path_rels"]):
+            r = b["path_rels"][i]
+            rel = f"[:{r['type']}{' {' + r['access'] + '}' if r['access'] else ''}]"
+            out += f"-{rel}->" if r["forward"] else f"<-{rel}-"
+    return out
+
+
+def print_refusals(db, team_name, person, fastest, indent="      "):
+    for b in Q.blocked_layovers(db, team_name, person, fastest["airports"][1:-1]):
+        print(f"{indent}avoided {' → '.join(fastest['airports'])} ({fmt_minutes(fastest['minutes'])}): refused at "
+              f"{b['iata']} ({b['country']}), {b['reason']} — {b['source']}")
+        print(f"{indent}  path: {fmt_path(b)}")
+        if b["fixes"]:
+            print(f"{indent}  would be legal with: {', '.join(b['fixes'])}")
 
 
 def plan(db, team_name, top):
@@ -31,9 +53,7 @@ def plan(db, team_name, top):
             continue
         print(f"  {m}: {' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
         if fastest and fastest["airports"] != r["airports"]:
-            for b in Q.blocked_layovers(db, team_name, m, fastest["airports"][1:-1]):
-                print(f"      avoided {' → '.join(fastest['airports'])}: refused at {b['iata']} ({b['country']}), "
-                      f"{b['reason']} — {b['source']}")
+            print_refusals(db, team_name, m, fastest)
     print("\nOne document that would open the most new meeting countries:")
     for u in Q.unlock_merged(db, team_name, 3):
         print(f"  {u['member']} + {' or '.join(u['documents'])}: +{len(u['adds'])} "
@@ -46,16 +66,40 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("build", help="rebuild the Relate store from data/raw and rules/")
     t = sub.add_parser("team", help="load a team JSON file into the store"); t.add_argument("file")
-    for name in ("meet", "blockers", "unlock", "plan"):
-        s = sub.add_parser(name); s.add_argument("team"); s.add_argument("--top", type=int, default=6)
-    r = sub.add_parser("route"); r.add_argument("team"); r.add_argument("person"); r.add_argument("airport")
-    w = sub.add_parser("why"); w.add_argument("team"); w.add_argument("person"); w.add_argument("country")
+    for name, h in (("plan", "where to meet, everyone's legal route, the one visa that opens the most"),
+                    ("meet", "the closest countries every member can enter, by total distance"),
+                    ("blockers", "per member: countries everyone else could enter but they can't"),
+                    ("unlock", "which single document, for whom, opens the most meeting countries")):
+        s = sub.add_parser(name, help=h); s.add_argument("team"); s.add_argument("--top", type=int, default=6)
+    r = sub.add_parser("route", help="one member's legal routes to an airport, and any refused faster one")
+    r.add_argument("team"); r.add_argument("person"); r.add_argument("airport", help="IATA code")
+    w = sub.add_parser("why", help="whether a member can enter a country, and the rule that decides, with its source")
+    w.add_argument("team"); w.add_argument("person"); w.add_argument("country", help="ISO code, e.g. GE")
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
         print(build(Path(a.store) if a.store else STORE))
         return
     db = relate.connect(a.store or str(working_store()))
+    try:
+        run(db, a)
+    except LookupError as e:
+        db.close()
+        sys.exit(f"borderless: {e}")
+    db.close()
+
+
+def check(db, team, person=None):
+    names = Q.members(db, team)
+    if not names:
+        raise LookupError(f"no team {team!r}; load one with `borderless team <file.json>`")
+    if person is not None and person not in names:
+        raise LookupError(f"no member {person!r} in team {team!r}; members: {', '.join(names)}")
+
+
+def run(db, a):
+    if a.cmd not in ("team", "build"):
+        check(db, a.team, getattr(a, "person", None))
     if a.cmd == "team":
         team = json.load(open(a.file))
         dropped = Q.load_team(db, team)
@@ -72,19 +116,20 @@ def main(argv=None):
         for u in Q.unlock(db, a.team, a.top):
             print(f"{u['member']} + {u['document']}: +{len(u['adds'])} — {', '.join(u['adds'])}")
     elif a.cmd == "route":
+        if not list(db.execute("MATCH (a:Airport {iata: $i}) RETURN a.iata", {"i": a.airport.upper()})):
+            raise LookupError(f"unknown airport {a.airport!r}; use an IATA code")
         rows = Q.route(db, a.team, a.person, a.airport.upper())
         for r in rows:
             print(f"{' → '.join(r['airports'])}  ({fmt_minutes(r['minutes'])})")
         if not rows:
-            print(f"no legal route with up to 2 stops (or unknown member {a.person!r} / airport {a.airport!r})")
+            print("no legal route with up to 2 stops")
+        fastest = Q.route_pair(db, a.team, a.person, a.airport.upper())["fastest"]
+        if fastest and (not rows or fastest["airports"] != rows[0]["airports"]):
+            print_refusals(db, a.team, a.person, fastest, indent="")
     elif a.cmd == "why":
-        try:
-            print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
-        except LookupError as e:
-            print(e)
+        print(json.dumps(Q.why(db, a.team, a.person, a.country.upper()), indent=2, ensure_ascii=False))
     elif a.cmd == "plan":
         plan(db, a.team, a.top)
-    db.close()
 
 
 if __name__ == "__main__":

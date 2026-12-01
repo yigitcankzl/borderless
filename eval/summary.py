@@ -46,7 +46,10 @@ def main():
               f"{a['wrong_no']} → {b['wrong_no']} | {b['avg_tool_calls']} |")
     g = out["graph"]
     print(f"\nGraph alone (sanity check, same queries as the ground truth): {g['correct']}/{g['n']}")
-    (ROOT / "web/eval.json").write_text(json.dumps(out, indent=1))
+    old = ROOT / "web/eval.json"
+    if old.exists() and "spotcheck" in json.loads(old.read_text()):  # written by eval/spotcheck.py score
+        out["spotcheck"] = json.loads(old.read_text())["spotcheck"]
+    old.write_text(json.dumps(out, indent=1))
 
 
 if __name__ == "__main__":

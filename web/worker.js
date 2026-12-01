@@ -19,13 +19,12 @@ async function load() {
   ]);
   spec = s;
   db = new RelateDb();
-  ex(spec.load.index);
-  ex(spec.load.index2);
-  for (const step of ["countries", "entries", "airports", "flights", "unlocks", "transit"]) {
+  for (const q of spec.indexes) ex(q);
+  for (const step of spec.steps) {
     const rows = graph[step];
     postMessage({ type: "progress", step, done: 0, total: rows.length });
     for (let i = 0; i < rows.length; i += 4000) {
-      ex(spec.load[step], { rows: rows.slice(i, i + 4000) });
+      for (const q of spec.load[step]) ex(q, { rows: rows.slice(i, i + 4000) });
       postMessage({ type: "progress", step, done: Math.min(i + 4000, rows.length), total: rows.length });
     }
   }

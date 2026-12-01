@@ -67,33 +67,74 @@ ISSUER = {"US visa": ["US"], "US green card": ["US"], "UK visa": ["GB"], "UK res
 # ponytail: "GCC residence permit" has no single issuer, so it gets no issuer edge
 
 
-def load_rules(db):
-    """Curated, cited rules. Each edge keeps its source URL and a verbatim quote."""
-    # A held visa/permit admits its holder to the country (or area) that issued it.
-    db.execute("""UNWIND $rows AS r MATCH (c:Country {code: r.code}) MERGE (doc:Document {kind: r.doc})
-        CREATE (doc)-[:UNLOCKS {passports: [], access: 'free', days: null, conditions: 'issued by this country',
-            source_url: null, source_type: 'issuer', quote: null, checked_on: null}]->(c)""",
-               {"rows": [{"doc": d, "code": c} for d, cs in ISSUER.items() for c in cs]})
-    unlocks = [{**r, "passports": [] if r["passports"].strip() == "*" else split(r["passports"]),
-                "days": int(r["days"]) if r["days"].strip().isdigit() else None}
-               for r in read_rules("unlocks.csv")]
-    db.execute("""UNWIND $rows AS r MATCH (d:Country {code: r.destination})
-        MERGE (doc:Document {kind: r.document})
-        CREATE (doc)-[:UNLOCKS {passports: r.passports, access: r.access, days: r.days,
-            conditions: r.conditions, source_url: r.source_url, source_type: r.source_type,
-            quote: r.quote, checked_on: r.checked_on}]->(d)""", {"rows": unlocks})
+# Curated rules are nodes, so a rule can name the passports it applies to, the documents that exempt you
+# from it and the official pages that state it, all as edges:
+#   (:Document)-[:GRANTS]->(:EntryRule)-[:INTO]->(:Country), (:EntryRule)-[:FOR]->(passport :Country)
+#   (passport :Country)-[:SUBJECT_TO]->(:TransitRule)-[:AT]->(:Country), (:Document)-[:EXEMPTS]->(:TransitRule)
+#   (:EntryRule|TransitRule)-[:CITES {quote}]->(:Source {url, type})
+# An EntryRule with no FOR edge applies to every passport (any_passport). A TransitRule of kind 'no_airside'
+# has no SUBJECT_TO edges: it refuses anyone who cannot enter that country.
+# The same statements rebuild the rules in the browser (export.py ships them in web/queries.json).
+RULE_LOAD = {
+    "sources": ["UNWIND $rows AS r CREATE (:Source {url: r.url, type: r.type})"],
+    "entry_rules": [
+        """UNWIND $rows AS r MATCH (d:Country {code: r.dest}) MERGE (doc:Document {kind: r.doc})
+CREATE (doc)-[:GRANTS]->(:EntryRule {id: r.id, access: r.access, days: r.days, conditions: r.conditions,
+    any_passport: size(r.passports) = 0})-[:INTO]->(d)""",
+        """UNWIND $rows AS r MATCH (e:EntryRule {id: r.id}) UNWIND r.passports AS code
+MATCH (c:Country {code: code}) CREATE (e)-[:FOR]->(c)""",
+        """UNWIND $rows AS r MATCH (e:EntryRule {id: r.id}) UNWIND r.sources AS s
+MATCH (src:Source {url: s.url}) CREATE (e)-[:CITES {quote: s.quote, checked_on: s.checked_on, ord: s.ord}]->(src)"""],
+    "transit_rules": [
+        """UNWIND $rows AS r MATCH (hub:Country {code: r.hub})
+CREATE (:TransitRule {id: r.id, kind: r.kind, needs: r.needs, rule: r.rule})-[:AT]->(hub)""",
+        """UNWIND $rows AS r MATCH (t:TransitRule {id: r.id}) UNWIND r.passports AS code
+MATCH (c:Country {code: code}) CREATE (c)-[:SUBJECT_TO]->(t)""",
+        """UNWIND $rows AS r MATCH (t:TransitRule {id: r.id}) UNWIND r.exempt AS kind
+MERGE (doc:Document {kind: kind}) CREATE (doc)-[:EXEMPTS]->(t)""",
+        """UNWIND $rows AS r MATCH (t:TransitRule {id: r.id}) UNWIND r.sources AS s
+MATCH (src:Source {url: s.url}) CREATE (t)-[:CITES {quote: s.quote, checked_on: s.checked_on, ord: s.ord}]->(src)"""],
+}
 
-    transit = [{**r, "exempt": split(r["exempt_documents"])} for r in read_rules("transit.csv")]
-    db.execute("""UNWIND $rows AS r MATCH (pc:Country {code: r.passport}), (hub:Country {code: r.transit_country})
-        CREATE (pc)-[:TRANSIT_VISA {needs: r.needs, exempt: r.exempt, source_url: r.source_url,
-            source_type: r.source_type, quote: r.quote, checked_on: r.checked_on}]->(hub)""", {"rows": transit})
 
-    db.execute("MATCH (c:Country) SET c.no_sterile_transit = false")
-    db.execute("""UNWIND $rows AS r MATCH (c:Country {code: r.country})
-        SET c.no_sterile_transit = true, c.transit_rule = r.rule, c.transit_source = r.source_url,
-            c.transit_quote = r.quote""",
-               {"rows": list({r["country"]: r for r in reversed(read_rules("no_sterile_transit.csv"))}.values())})
-    # ^ one rule per country: the first row in the file wins
+def rule_rows():
+    """Rows for RULE_LOAD, from rules/*.csv. Transit rows that share hub, exemptions and source become one rule."""
+    src = lambda r, i=0: {"url": r["source_url"], "quote": r["quote"], "checked_on": r["checked_on"], "ord": i}
+    sources = {}
+    entry = [{"id": f"I{i}", "doc": d, "dest": c, "access": "free", "days": None, "conditions": "issued by this country",
+              "passports": [], "sources": []}
+             for i, (d, c) in enumerate((d, c) for d, cs in ISSUER.items() for c in cs)]
+    for i, r in enumerate(read_rules("unlocks.csv")):
+        sources[r["source_url"]] = r["source_type"]
+        entry.append({"id": f"E{i}", "doc": r["document"], "dest": r["destination"], "access": r["access"],
+                      "days": int(r["days"]) if r["days"].strip().isdigit() else None, "conditions": r["conditions"],
+                      "passports": [] if r["passports"].strip() == "*" else split(r["passports"]), "sources": [src(r)]})
+    transit = {}
+    for r in read_rules("transit.csv"):
+        sources[r["source_url"]] = r["source_type"]
+        key = (r["transit_country"], r["needs"], r["exempt_documents"], r["source_url"], r["quote"])
+        t = transit.setdefault(key, {"id": f"T{len(transit)}", "kind": "atv", "needs": r["needs"], "rule": None,
+                                     "hub": r["transit_country"], "passports": [], "exempt": split(r["exempt_documents"]),
+                                     "sources": [src(r)]})
+        t["passports"].append(r["passport"])
+    nst = {}
+    for r in read_rules("no_sterile_transit.csv"):  # one rule per country, every row is a source for it
+        sources[r["source_url"]] = r["source_type"]
+        t = nst.setdefault(r["country"], {"id": f"N{len(nst)}", "kind": "no_airside", "needs": None, "rule": r["rule"],
+                                          "hub": r["country"], "passports": [], "exempt": [], "sources": []})
+        t["sources"].append(src(r, len(t["sources"])))
+    return {"sources": [{"url": u, "type": t} for u, t in sources.items()],
+            "entry_rules": entry, "transit_rules": list(transit.values()) + list(nst.values())}
+
+
+def load_rules(db, codes):
+    rows = rule_rows()
+    used = {c for r in rows["entry_rules"] for c in r["passports"] + [r["dest"]]} | \
+           {c for r in rows["transit_rules"] for c in r["passports"] + [r["hub"]]}
+    assert used <= codes, f"unknown country codes in rules/: {sorted(used - codes)}"
+    for step, statements in RULE_LOAD.items():
+        for q in statements:
+            db.execute(q, {"rows": rows[step]})
 
 
 def build(store=STORE):
@@ -132,11 +173,11 @@ def build(store=STORE):
             CREATE (s)-[:FLIGHT {minutes: r.min, km: r.km, carriers: r.carriers}]->(d)""", {"rows": chunk})
 
     db.execute("MATCH (a:Airport) SET a.degree = COUNT { (a)-[:FLIGHT]->() }")
-    load_rules(db)
+    load_rules(db, set(names))
     counts = db.execute("""MATCH (c:Country) WITH count(c) AS countries
         MATCH (a:Airport) WITH countries, count(a) AS airports
-        MATCH ()-[e:ENTRY]->() WITH countries, airports, count(e) AS entry_rules
-        MATCH ()-[f:FLIGHT]->() RETURN countries, airports, entry_rules, count(f) AS flights""")
+        MATCH ()-[e:ENTRY]->() WITH countries, airports, count(e) AS passport_rules
+        MATCH ()-[f:FLIGHT]->() RETURN countries, airports, passport_rules, count(f) AS flights""")
     counts = list(counts)[0]
     from .queries import load_team  # the committed store ships with the README's example teams
     for example in sorted((ROOT / "examples").glob("*.json")):

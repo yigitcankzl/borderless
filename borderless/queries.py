@@ -1,4 +1,4 @@
-"""Borderless queries. Every answer is computed in Cypher over the Relate store.
+"""Borderless queries. Every check is one Cypher statement over the Relate store.
 
 The Cypher text lives in QUERIES so the CLI, the browser demo (web/queries.json) and the MCP server
 run exactly the same statements.
@@ -6,19 +6,32 @@ run exactly the same statements.
 
 OK = ["free", "voa", "eta"]  # no visa application needed before travel
 
-# Person `p` may enter country `d`: own passport, a passport rule, or a document they hold unlocks it.
-# Inlined as a fragment because Cypher has no user-defined functions. The inner citizenship variable is
-# named after the person ({p}_pc, {p}_e, {p}_u) so they never capture outer variables.
+# Person `p` may enter country `d`: own passport, a passport rule, or an EntryRule granted by a document
+# they hold (for any passport, or FOR theirs). Inlined as a fragment because Cypher has no user-defined
+# functions. Inner variables are named after the person ({p}_e, {p}_r) so they never capture outer ones.
 _CAN_ENTER = """(
   EXISTS {{ ({p})-[:CITIZEN_OF]->({d}) }}
   OR EXISTS {{ ({p})-[:CITIZEN_OF]->(:Country)-[{p}_e:ENTRY]->({d}) WHERE {p}_e.access IN $ok }}
-  OR EXISTS {{ ({p})-[:CITIZEN_OF]->({p}_pc:Country), ({p})-[:HOLDS]->(:Document)-[{p}_u:UNLOCKS]->({d})
-              WHERE {p}_u.access IN $ok AND (size({p}_u.passports) = 0 OR {p}_pc.code IN {p}_u.passports) }}
+  OR EXISTS {{ ({p})-[:HOLDS]->(:Document)-[:GRANTS]->({p}_r:EntryRule)-[:INTO]->({d})
+              WHERE {p}_r.access IN $ok
+                AND ({p}_r.any_passport OR EXISTS {{ ({p}_r)-[:FOR]->(:Country)<-[:CITIZEN_OF]-({p}) }}) }}
+)"""
+
+# Layover country `hub` refuses person `p` (passport `pc`): a TransitRule their passport is SUBJECT_TO that no
+# held document EXEMPTS them from, or a no-airside-transit rule AT a country they cannot enter.
+_REFUSED_AT = """(
+  EXISTS {{ ({pc})-[:SUBJECT_TO]->({p}_t:TransitRule)-[:AT]->({hub})
+            WHERE NOT EXISTS {{ ({p})-[:HOLDS]->(:Document)-[:EXEMPTS]->({p}_t) }} }}
+  OR (EXISTS {{ (:TransitRule {{kind: 'no_airside'}})-[:AT]->({hub}) }} AND NOT {can})
 )"""
 
 
 def _can(p, d):
     return _CAN_ENTER.format(p=p, d=d)
+
+
+def _refused(p, pc, hub):
+    return _REFUSED_AT.format(p=p, pc=pc, hub=hub, can=_can(p, hub))
 
 
 QUERIES = {
@@ -64,16 +77,16 @@ RETURN m.name AS member, collect(d.code) AS blocked ORDER BY size(blocked) DESC"
 WITH collect(p) AS members
 UNWIND members AS m
 MATCH (m)-[:CITIZEN_OF]->(pc:Country)
-MATCH (doc:Document)-[u:UNLOCKS]->(d:Country)
-WHERE NOT (m)-[:HOLDS]->(doc) AND u.access IN $ok AND (size(u.passports) = 0 OR pc.code IN u.passports)
+MATCH (doc:Document)-[:GRANTS]->(r:EntryRule)-[:INTO]->(d:Country)
+WHERE NOT (m)-[:HOLDS]->(doc) AND r.access IN $ok AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }})
   AND NOT {_can('m', 'd')} AND all(o IN members WHERE o = m OR {_can('o', 'd')})
 RETURN m.name AS member, doc.kind AS document, collect(DISTINCT d.name) AS adds
 ORDER BY size(adds) DESC LIMIT $limit""",
 
     # Fastest flight paths: direct, one stop, or two stops via hubs (>= 60 routes). The two-stop branch
     # collects hub neighbours of both ends first, then joins them (2.5-4x faster than one long pattern). With $legal, a
-    # layover country is refused if the passport needs a transit visa there (TRANSIT_VISA edge, unless
-    # a held document is listed as exempt) or if it has no sterile transit and the person can't enter.
+    # layover country is refused if the passport is SUBJECT_TO a TransitRule there (unless
+    # a held document EXEMPTS them) or if it has no airside transit and the person can't enter.
     "route": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})-[:LIVES_NEAR]->(a:Airport), (b:Airport {{iata: $dest}})
 MATCH (p)-[:CITIZEN_OF]->(pc:Country)
 CALL (a, b) {{
@@ -90,10 +103,7 @@ CALL (a, b) {{
   WHERE y IN ys AND x <> b AND y <> a AND x <> y RETURN path
 }}
 WITH p, pc, path WHERE NOT $legal OR all(x IN nodes(path)[1..-1] WHERE NOT EXISTS {{
-    MATCH (x)-[:IN]->(hub:Country)
-    WHERE EXISTS {{ MATCH (pc)-[t:TRANSIT_VISA]->(hub)
-                    WHERE NOT any(k IN t.exempt WHERE EXISTS {{ (p)-[:HOLDS]->(:Document {{kind: k}}) }}) }}
-       OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
+    MATCH (x)-[:IN]->(hub:Country) WHERE {_refused('p', 'pc', 'hub')}
 }})
 WITH path, reduce(m = 0, f IN relationships(path) | m + f.minutes) + 90 * (length(path) - 1) AS minutes
 RETURN [n IN nodes(path) | n.iata] AS airports, [n IN nodes(path) | [n.lat, n.lon]] AS coords, minutes
@@ -124,10 +134,7 @@ CALL (paths) {{
   RETURN collect(DISTINCT x) AS stops
 }}
 WITH paths, [x IN stops WHERE EXISTS {{
-       MATCH (x)-[:IN]->(hub:Country)
-       WHERE EXISTS {{ MATCH (pc)-[t:TRANSIT_VISA]->(hub)
-                       WHERE NOT any(k IN t.exempt WHERE EXISTS {{ (p)-[:HOLDS]->(:Document {{kind: k}}) }}) }}
-          OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
+       MATCH (x)-[:IN]->(hub:Country) WHERE {_refused('p', 'pc', 'hub')}
      }} | x.iata] AS refused
 UNWIND paths AS path
 WITH path, refused, reduce(m = 0, f IN relationships(path) | m + f.minutes) + 90 * (length(path) - 1) AS minutes
@@ -136,24 +143,48 @@ WITH collect({{airports: [n IN nodes(path) | n.iata], coords: [n IN nodes(path) 
                minutes: minutes, legal: none(n IN nodes(path)[1..-1] WHERE n.iata IN refused)}}) AS paths
 RETURN head(paths) AS fastest, head([x IN paths WHERE x.legal]) AS legal""",
 
-    # Why a layover is refused for this person: the rule edge and its source.
+    # Why a layover is refused for this person: the rule that refuses them, as a path through the graph
+    # (passport -> rule -> country, or passport -[ENTRY]-> country <- no-airside rule), with its sources.
     "blocked_layovers": f"""MATCH (:Team {{name: $team}})<-[:MEMBER_OF]-(p:Person {{name: $person}})-[:CITIZEN_OF]->(pc:Country)
 UNWIND $airports AS iata MATCH (:Airport {{iata: iata}})-[:IN]->(hub:Country)
-OPTIONAL MATCH (pc)-[t:TRANSIT_VISA]->(hub)
-  WHERE NOT any(k IN t.exempt WHERE EXISTS {{ (p)-[:HOLDS]->(:Document {{kind: k}}) }})
-WITH p, iata, hub, t WHERE t IS NOT NULL OR (hub.no_sterile_transit AND NOT {_can('p', 'hub')})
-RETURN DISTINCT iata, hub.name AS country,
-       CASE WHEN t IS NOT NULL THEN 'airport transit visa required' ELSE hub.transit_rule END AS reason,
-       coalesce(t.source_url, hub.transit_source) AS source, coalesce(t.quote, hub.transit_quote) AS quote,
-       coalesce(t.exempt, []) AS exempt""",
+CALL (p, pc, hub) {{
+  MATCH path = (p)-[:CITIZEN_OF]->(pc)-[:SUBJECT_TO]->(t:TransitRule)-[:AT]->(hub)
+  WHERE NOT EXISTS {{ (p)-[:HOLDS]->(:Document)-[:EXEMPTS]->(t) }}
+  RETURN t, path
+  UNION
+  MATCH (t:TransitRule {{kind: 'no_airside'}})-[:AT]->(hub) WHERE NOT {_can('p', 'hub')}
+  MATCH path = (p)-[:CITIZEN_OF]->(pc)-[:ENTRY]->(hub)<-[:AT]-(t)
+  RETURN t, path
+}}
+CALL (t) {{
+  OPTIONAL MATCH (t)-[c:CITES]->(s:Source) WITH c, s ORDER BY c.ord
+  RETURN collect(CASE WHEN s IS NULL THEN NULL ELSE {{url: s.url, quote: c.quote}} END) AS sources
+}}
+CALL (t) {{ OPTIONAL MATCH (d:Document)-[:EXEMPTS]->(t) RETURN collect(d.kind) AS exempt }}
+// documents that would lift this refusal: one the rule EXEMPTS, or (no airside transit) one that GRANTS entry
+CALL (t, hub, pc) {{
+  OPTIONAL MATCH (d:Document)
+  WHERE EXISTS {{ (d)-[:EXEMPTS]->(t) }}
+     OR (t.kind = 'no_airside' AND EXISTS {{ (d)-[:GRANTS]->(r:EntryRule)-[:INTO]->(hub)
+          WHERE r.access IN $ok AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }}) }})
+  RETURN collect(d.kind) AS fixes
+}}
+RETURN DISTINCT iata, hub.name AS country, t.kind AS kind,
+       CASE t.kind WHEN 'atv' THEN 'airport transit visa required' ELSE t.rule END AS reason,
+       head(sources).url AS source, head(sources).quote AS quote, sources, exempt, fixes,
+       [n IN nodes(path) | {{label: labels(n)[0], name: coalesce(n.name, CASE t.kind WHEN 'atv'
+           THEN 'airport transit visa' ELSE 'no airside transit' END)}}] AS path_nodes,
+       [i IN range(0, length(path) - 1) | {{type: type(relationships(path)[i]), access: relationships(path)[i].access,
+           forward: startNode(relationships(path)[i]) = nodes(path)[i]}}] AS path_rels""",
 
     # How (or whether) a person may enter a country, with the rule edges that decide it.
     "why": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})
 OPTIONAL MATCH (pc)-[e:ENTRY]->(d)
-OPTIONAL MATCH (p)-[:HOLDS]->(doc:Document)-[u:UNLOCKS]->(d)
-  WHERE size(u.passports) = 0 OR pc.code IN u.passports
-WITH pc, d, e, collect(CASE WHEN doc IS NULL THEN NULL ELSE {document: doc.kind, access: u.access, days: u.days,
-               conditions: u.conditions, source: u.source_url, quote: u.quote} END) AS unlocks
+OPTIONAL MATCH (p)-[:HOLDS]->(doc:Document)-[:GRANTS]->(r:EntryRule)-[:INTO]->(d)
+  WHERE r.any_passport OR EXISTS { (r)-[:FOR]->(pc) }
+OPTIONAL MATCH (r)-[c:CITES]->(s:Source)
+WITH pc, d, e, collect(CASE WHEN doc IS NULL THEN NULL ELSE {document: doc.kind, access: r.access, days: r.days,
+               conditions: r.conditions, source: s.url, quote: c.quote} END) AS unlocks
 // `can_enter` uses the same rule as every other query: no visa application needed ($ok access only);
 // unlocks that still need an e-visa are listed but do not count
 RETURN pc.name AS passport, d.name AS destination, pc = d AS citizen, e.access AS passport_rule,

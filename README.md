@@ -11,8 +11,10 @@ Where can a team with mixed passports meet, and how does everyone get there lega
 >   (the US has no airside transit). Borderless shows that as a graph path with the rule's source, routes him
 >   via Madrid, and one click ("give Juan a US visa") makes the fast route legal.
 > - **Evidence:** on 200 questions, three open models answer 71% correctly from memory and 96% with the
->   Borderless MCP tools. The expected answers come from this graph's cited rules, so an independent check of a
->   random 30 against official pages only was run: 28 agree, 0 disagree, 2 unsure (see [Evaluation](#evaluation)).
+>   Borderless MCP tools, scored against this graph's own cited rules. Scored instead against an independent
+>   agent that answered a seeded random 30 from official government pages only, they go from 60% to 90%
+>   (the graph agrees with that agent on 23, disagrees on 1, and 6 hinge on a detail the question doesn't give;
+>   see [Evaluation](#evaluation)).
 > - **Coverage:** passport rules for 199 passports × 241 destinations; hand-curated, cited rules for
 >   third-country visas at 40 destinations and airport-transit rules for 30 transit countries plus 5 no-airside-transit
 >   countries. Outside those, the passport rule alone decides.
@@ -31,8 +33,9 @@ is a graph problem nobody does by hand well:
 - **What to fix**: one person's missing visa can close half the map. Which single document, for whom,
   opens the most meeting places?
 
-Borderless answers all three, and every answer is a path through a graph. Every curated rule edge
-(third-country unlocks, transit visas, no-sterile-transit hubs) carries its source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
+Borderless answers all three, and every answer is a path through a graph. Every curated rule is a node
+(third-country entry rules, airport transit rules, no-airside-transit hubs) that `CITES` the official or
+reference page it came from, with a quote. It works for people (a map in the browser, a CLI) and for AI
 agents (an MCP server). On 200 visa and transit questions, three open models answer 71% correctly from
 memory and 96% with the Borderless MCP tools (see [Evaluation](#evaluation) for how the answers were checked).
 
@@ -53,37 +56,44 @@ person holds, and per-layover transit rules on actual flight paths. That join is
 - **Mode: single file** — `data/borderless.rl` (22 MB), committed to this repo. The CLI and the MCP server
   work on a git-ignored copy (`data/work.rl`), so running them never changes the committed file.
 - **Why this mode:** the whole world (241 countries, 4,038 airports, 59,259 flights, 39,402 passport rules,
-  861 curated rules) fits comfortably in memory, so one portable file is the natural unit: the CLI and
+  360 curated rules) fits comfortably in memory, so one portable file is the natural unit: the CLI and
   the MCP server open it in-process with no server to run, a judge can open it with `relate`, and the same
   graph ships to the browser. In the browser, Relate's WebAssembly build rebuilds it **in memory** from
   `web/graph.json` (read back out of the `.rl` file by `borderless/export.py`), because the WASM build
-  has no `.rl` codec. Passport edges that need a visa are left out of the browser export (no query asks for them).
+  has no `.rl` codec. The browser runs the same rule-loading statements as `borderless build`.
 - **What the graph models:**
 
 ```
-(:Person)-[:CITIZEN_OF]->(:Country)-[:ENTRY {access, days}]->(:Country)      passport rules
-(:Person)-[:HOLDS]->(:Document)-[:UNLOCKS {passports, access, days,
-                                 conditions, source_url, quote}]->(:Country)  third-country visa rules, plus
-                                                                              "a US visa admits to the US"
-(:Country)-[:TRANSIT_VISA {exempt, source_url, quote}]->(:Country)            "this passport needs an airport
-                                                                              transit visa at that country"
-(:Country {no_sterile_transit, transit_rule, transit_source})                 US, CA, AU, MX, NZ
+(:Person)-[:CITIZEN_OF]->(:Country)-[:ENTRY {access, days}]->(:Country)        passport rules (Passport Index)
+(:Person)-[:HOLDS]->(:Document)-[:GRANTS]->(:EntryRule {access, days,           third-country rules: "a US visa
+                                     conditions, any_passport})-[:INTO]->(:Country)   admits Indians to Georgia"
+(:EntryRule)-[:FOR]->(:Country)                                                 which passports it applies to
+(:Country)-[:SUBJECT_TO]->(:TransitRule {kind: 'atv'})-[:AT]->(:Country)        "this passport needs an airport
+(:Document)-[:EXEMPTS]->(:TransitRule)                                           transit visa there, unless..."
+(:TransitRule {kind: 'no_airside', rule})-[:AT]->(:Country)                     US, CA, AU, MX, NZ
+(:EntryRule|TransitRule)-[:CITES {quote, checked_on}]->(:Source {url, type})    provenance
 (:Person)-[:LIVES_NEAR]->(:Airport)-[:IN]->(:Country)
 (:Airport)-[:FLIGHT {minutes}]->(:Airport)
 (:Team)<-[:MEMBER_OF]-(:Person)
 ```
+
+Rules are nodes rather than edge properties so that who a rule applies to (`FOR`, `SUBJECT_TO`), what
+exempts you from it (`EXEMPTS`) and where it comes from (`CITES`) are all relationships Cypher can walk. 556
+transit rows collapse into 55 `TransitRule` nodes (one per hub, list and source), and "which of our team's
+transit risks rest on this one page?" is a single pattern match.
 
 Every check is one Cypher statement (`borderless/queries.py`, shared verbatim by the CLI, the MCP server
 and the browser via `web/queries.json`); ranking the best place runs the route query per member and place:
 
 | Question | Cypher idea |
 |---|---|
-| Where can we all meet? | countries `d` where `all(p IN members WHERE <p can enter d>)`; "can enter" = own passport, an `ENTRY` edge with no-visa access (visa-free, visa on arrival, online authorisation), or a held `Document` with such an `UNLOCKS` edge to `d`. Rules that still need an e-visa application are shown but don't count |
+| Where can we all meet? | countries `d` where `all(p IN members WHERE <p can enter d>)`; "can enter" = own passport, an `ENTRY` edge with no-visa access (visa-free, visa on arrival, online authorisation), or a path `(p)-[:HOLDS]->()-[:GRANTS]->(r:EntryRule)-[:INTO]->(d)` with such access and `r` for any passport or `FOR` theirs. Rules that still need an e-visa application are shown but don't count |
 | Who is blocking us? | per member, countries everyone else can enter but they cannot |
-| Which one visa would help most? | for each member × document not held, count countries only that member blocks and that document unlocks |
-| How does each person get there legally? | enumerates flight paths (direct, 1 stop, 2 stops via hub airports) with three `MATCH` branches in a `CALL` subquery, judges every distinct layover airport once against the person's `TRANSIT_VISA` edges (minus held exempt documents) and no-sterile-transit hubs they can't enter, and returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule. We measured a quantified-path-pattern version (`(a) ((:Airport)-[:FLIGHT]->(y) WHERE y = b OR y.degree >= 60){1,3} (b)`): on 60 random trips it was 2.6× slower (40 s vs 15 s) and, because the hub filter then applies to every stop, it missed one-stop routes through smaller airports (4 of 60 got a longer legal route), so the legs are spelled out |
+| Which one visa would help most? | for each member × document not held, count countries only that member blocks and that document's `EntryRule`s open |
+| How does each person get there legally? | enumerates flight paths (direct, 1 stop, 2 stops via hub airports) with three `MATCH` branches in a `CALL` subquery, judges every distinct layover airport once (is the passport `SUBJECT_TO` a `TransitRule` `AT` that country that no held document `EXEMPTS`? is it a no-airside country they can't enter?), and returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule. `scripts/bench_routes.py` compares this with judging every path, and with a quantified path pattern (`(a) ((:Airport)-[:FLIGHT]->(y) WHERE y = b OR y.degree >= 60){1,3} (b)`): on 60 seeded random trips the shipped query took 17 s in total (and returns both the fastest and the fastest legal path), judging every path took 54 s, and the quantified path pattern took 71 s and, because the hub filter then applies to every stop, gave a slower or no legal route on 3 of the 60 (it can't see one-stop routes through smaller airports). So the legs are spelled out |
 | Which place is best? | the closest few (by distance) re-ranked by everyone's total legal flight time, from the route answers above |
-| Why? | the `ENTRY`/`UNLOCKS` edges that decide entry, with conditions, source and quote |
+| Why? | the `ENTRY` edge and the `EntryRule`s a held document `GRANTS` that decide entry, with conditions, source and quote |
+| Why was this layover refused? | the refusal returned as a path: `(Juan)-[:CITIZEN_OF]->(Mexico)-[:ENTRY {visa required}]->(United States)<-[:AT]-(:TransitRule {no airside transit})`, or `(Kofi)-[:CITIZEN_OF]->(Ghana)-[:SUBJECT_TO]->(:TransitRule)-[:AT]->(Germany)`, with every page the rule `CITES` and the documents that would lift it |
 
 ## Setup and run
 
@@ -96,11 +106,11 @@ pip install -e .
 
 borderless plan atlantic                   # where to meet, everyone's legal route, best visa to get
 borderless route atlantic Juan RAK         # one person's legal routes
-borderless why atlantic Kofi GE            # can Kofi enter Georgia? which rule decides, with its source
+borderless why offsite Priya GE            # can Priya (India) enter Georgia? her Schengen visa decides; rule + source
 borderless team examples/offsite.json      # (re)load a team from JSON; two example teams ship in the store
 ```
 
-`borderless plan atlantic` (5 people on 5 passports), verbatim:
+`borderless plan atlantic` (5 people on 5 passports; long lines shortened with [...]):
 
 ```
 37 countries every member can enter without applying for a visa.
@@ -112,8 +122,10 @@ Routes to Marrakech (RAK):
   Anna: BER → RAK  (4h20)
   Ayse: IST → RAK  (5h25)
   Juan: MEX → MAD → RAK  (14h20)
-      avoided MEX → ATL → RAK: refused at ATL (United States), No airside transit: Transit Without Visa is
-      suspended, so every international connection goes through CBP admission. [...] — https://fam.state.gov/fam/09FAM/09FAM040204.html
+      avoided MEX → ATL → RAK (13h07): refused at ATL (United States), No airside transit: a connection in the
+      US is travel to the United States, [...] — https://fam.state.gov/fam/09FAM/09FAM040204.html
+        path: (Juan)-[:CITIZEN_OF]->(Mexico)-[:ENTRY {required}]->(United States)<-[:AT]-(:TransitRule no airside transit)
+        would be legal with: US visa, US green card
   Kofi: ACC → CMN → RAK  (6h45)
   Maria: BOG → MAD → RAK  (13h10)
 
@@ -127,12 +139,16 @@ One document that would open the most new meeting countries:
 cd web && python3 -m http.server 8000      # open http://localhost:8000
 ```
 
-The page builds the graph in your browser (about 5–8 s) and immediately plans the Atlantic team: the
-fastest flight for Juan draws to Atlanta and stops at a refusal stamp, then the legal route via Madrid draws.
-"Give Kofi a US visa and re-plan" adds one `HOLDS` edge: the count goes from 37 to 52 countries, the newly
+The page builds the graph in your browser (about 4–5 s) and immediately plans the Atlantic team. Juan's
+refused Atlanta connection is on the map after about 12 s and the full plan after about 16 s (measured in
+headless Chrome on a 16-thread Linux machine; route search runs on the main Relate worker plus up to two helper
+workers with their own copy of the graph). The fastest flight for Juan draws to Atlanta and stops at a refusal
+stamp, then the legal route via Madrid draws. "Give Kofi a US visa and re-plan" adds one `HOLDS` edge (about
+10 s; routes that didn't change are reused): the count goes from 37 to 52 countries, the newly
 opened countries flash on the map, and the best meeting place moves from Marrakech to Belgrade. Edit
 passports, home airports and held visas, or pick another preset. Every panel has a
-"Cypher behind this answer" disclosure with the exact statement and its time in Relate.
+"Cypher behind this answer" disclosure with the exact statement and its time in Relate. The console under
+"Query the graph" runs any Cypher against the same in-browser graph.
 
 **MCP server for agents** (stdio):
 
@@ -147,8 +163,9 @@ The server instructions tell the agent to answer only from the tools and to quot
 **Inspect the store directly** with the Relate CLI (`curl -sSfL https://relatedb.ai/install.sh | bash`):
 
 ```bash
-relate -d data/borderless.rl "MATCH (d:Document {kind:'US visa'})-[u:UNLOCKS]->(c) RETURN c.name, u.days, u.source_url LIMIT 5"
-relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(h) RETURN h.name, t.quote"
+relate -d data/borderless.rl "MATCH (:Document {kind:'US visa'})-[:GRANTS]->(r:EntryRule)-[:INTO]->(c), (r)-[:CITES]->(s:Source) RETURN c.name, r.days, s.url LIMIT 5"
+relate -d data/borderless.rl "MATCH (:Country {code:'TR'})-[:SUBJECT_TO]->(t:TransitRule)-[:AT]->(h), (t)-[q:CITES]->(s) RETURN h.name, s.url, q.quote"
+relate -d data/borderless.rl "MATCH p = (:Country {code:'MX'})-[:ENTRY]->(us:Country {code:'US'})<-[:AT]-(:TransitRule {kind:'no_airside'}) RETURN p"
 ```
 
 **Rebuild from sources** (optional): `./scripts/fetch_data.sh && borderless build`, then
@@ -161,15 +178,17 @@ relate -d data/borderless.rl "MATCH (pc:Country {code:'TR'})-[t:TRANSIT_VISA]->(
   later download can differ). Opening it directly with the Python binding (`relate.connect`) rewrites the
   file on close; the CLI, the MCP server and the eval scripts work on a copy, so explore a copy too.
 - `rules/unlocks.csv` — 305 third-country visa rules for 40 destinations (222 from official government
-  pages, 83 from Wikipedia where the official page could not be opened), each with URL and quote.
-  The build also adds 67 uncited "issuing country" edges (a US visa admits to the US, a Schengen visa
-  to the 29 Schengen states).
+  pages, 83 from Wikipedia where the official page could not be opened), each with URL and quote; one
+  `EntryRule` node each. The build also adds 67 uncited "issuing country" rules (a US visa admits to the
+  US, a Schengen visa to the 29 Schengen states).
 - `rules/transit.csv` — 556 airport-transit-visa rules, all from official pages: the Schengen common list
   (EU Visa Code Annex IV, as published by Spain's foreign ministry), national lists of 14 Schengen states
   from the European Commission's consolidated table (June 2026) plus Switzerland's SEM list, and the UK
   Direct Airside Transit Visa list. Most rows quote the list's header (10 distinct quotes across 556 rows),
-  because the official sources are lists of nationalities rather than a sentence per passport.
-- `rules/no_sterile_transit.csv` — countries where connecting requires entry permission (US, CA, AU, MX, NZ).
+  because the official sources are lists of nationalities rather than a sentence per passport. Rows that
+  share a hub, a list and its exemptions become one `TransitRule` node (55 in all, with the 5 below).
+- `rules/no_sterile_transit.csv` — 5 countries where connecting requires entry permission (US, CA, AU, MX,
+  NZ); the US rule cites two pages (the C-1 transit visa and ESTA rules), so it has 6 rows.
 - `web/graph.json`, `web/queries.json` — the browser export.
 - Raw inputs (downloaded by `scripts/fetch_data.sh`): passport rules from
   [imorte/passport-index-data](https://github.com/imorte/passport-index-data) (MIT, 2026-03) and airports
@@ -221,18 +240,51 @@ from memory, and as an agent with a real `borderless-mcp` server (stdio, its own
 
 - From memory the models mostly err on the side of "no": they would tell a traveller a trip is impossible when
   the rules allow it (a missed option), and some say yes to connections that refuse them at boarding.
-- With the tools, every answer came from at least one tool call (none answered without calling a tool).
+- With the tools, every answer that came back used at least one tool call. One Qwen run crashed inside the
+  MCP client (`TaskGroup` error); it is scored as wrong.
 - What is left: gpt-oss-120b sometimes starts with "YES" and then says the connection is refused (counted as
   wrong, as scored), which is most of its wrong yeses.
-- **Independent check.** The expected answers come from this graph's cited rules, so a separate agent answered a
-  random 30 of the questions from official government pages only, without seeing the graph or our answers
-  (`eval/spotcheck-30.jsonl`, with source and quote for each). It agrees with the graph on **28 of 30**, disagrees
-  on none, and is unsure on 2 whose official rule depends on a detail the question doesn't give (a multiple-entry
-  US visa for the Dutch Caribbean; a Japan visa already used, for Taiwan's travel authorisation).
+- **Independent check, scored against official pages instead of the graph.** The expected answers above come
+  from this graph's rules, so measuring tool use against them is partly circular. `eval/spotcheck.py sample`
+  draws 30 of the 200 questions with a fixed seed (10 transit, 10 entry, 10 team); a separate agent got only
+  the question text (no graph, no repo, no expected answer) and answered each from official government pages,
+  recording the page and a quote (`eval/spotcheck-answers.jsonl`). `eval/spotcheck.py score` then compares:
+
+  | | Agrees with graph | Disagrees | Unsure |
+  |---|---|---|---|
+  | Independent answers (30) | 23 | 1 | 6 |
+
+  | Model, scored on the 24 the checker could settle | From memory | With Borderless (MCP) |
+  |---|---|---|
+  | gpt-oss-120b | 12/24 | 20/24 |
+  | gemma-4-26b | 13/24 | 23/24 |
+  | qwen3.6-35b-a3b | 18/24 | 22/24 |
+
+  The disagreement: a Serbian with a US green card entering the Bahamas. Our rule comes from the Bahamas
+  tourism ministry's entry page ("a Bahamas visa [is] required for U.S. resident non-citizens wishing to stay
+  longer than 30 days"); the checker used the Department of Immigration's page, which lists Serbia as
+  visa-required and does not mention green cards. The two official pages conflict; we kept the rule and say
+  so here. The 6 unsure all turn on a detail the question doesn't give (a multiple-entry visa for Curaçao,
+  Belize and Georgia; Jamaica's port-of-entry visa for Moldovans; Dubai vs federal UAE pages for Indians
+  with a UK visa).
+- **An earlier check, and what it caught.** A first independent check (30 questions from an earlier version
+  of the question set) came right after we had switched the UAE's document-based entry to "e-visa" on the
+  strength of the ICP page. It answered "yes, visa on arrival" on the three UAE questions, which disagreed
+  with the graph at that point. MOFA's announcement backed the checker, so we switched the rule back to visa
+  on arrival with condition text that names both pages, rebuilt and reran everything. We first reported that
+  check as "28 agree, 0 disagree" after the fix, which hid the three disagreements; the new check above
+  replaces it, on the final question set.
 - **The eval found a bug in our data.** In the first run, Qwen kept answering "no" for the UAE's document-based
   entry, because our rule's condition text said "apply online before travel". The official sources say both:
   MOFA announces a visa on arrival, and ICP also offers it online in advance. We rewrote the condition to say
   that, rebuilt the store, regenerated the questions and reran every model.
+- The question mix is uneven (Türkiye, Peru and the UAE are 58% of the entry questions' destinations; India
+  and China about half the passports), and the MCP prompt names the tools to use. 103 of the 200 have no
+  source URL attached: answers that rest on a rule being absent (no transit visa listed) or on the Passport
+  Index data for team members.
+- The model runs were made before curated rules became nodes (`EntryRule`, `TransitRule`, `Source`). The
+  tools give the same answers on the new model (503 query outputs compared before and after, all equal, and
+  `eval/run.py graph` still scores 200/200); they now also return the refusal path and its sources.
 - Caveat: the ground truth is the rules in this graph, sampled from official sources and checked on 2026-11-30
   (UAE on 2026-12-01). The eval measures whether an agent gets those rules right, not whether they are current
   on the day you read this. Models ran at temperature 0 through an OpenAI-compatible API; set `EVAL_BASE_URL`
@@ -291,7 +343,11 @@ the prompt goes to stdin). Bring your own model access; nothing in the core proj
 - Conditions are text, not logic: "multiple-entry visa", "valid 6+ months", "not a transit visa" are shown
   to the user and the agent, but the graph treats a held "US visa" as satisfying them.
 - Schengen transit exemptions for holders of US/Canada/Japan visas are stored as unconditional; the
-  Visa Code ties some of them to the route.
+  Visa Code (Art. 3(5)) ties some of them to the route. The cited page (Spain's copy of the common list)
+  names the nationalities, not the exemptions.
+- The UK's exemption for an Irish visa needs a "BC"/"BC BIVS" endorsement and travel to or from Ireland,
+  which the graph can't express, so no Irish visa exempts from the UK airside transit visa here (this can
+  refuse a few legal connections, never allow an illegal one).
 - Mexico's transit rule follows the 2023 immigration-office guidance; a 2026 consulate page contradicts it.
 - Flight times are scheduled block times plus 90 minutes per connection; routes allow at most two stops,
   and two-stop routes only via hub airports (60+ routes).
@@ -309,8 +365,9 @@ Cypher 25 `CALL` subqueries with `UNION` branches, `EXISTS`/`COUNT` subqueries, 
 the MCP Python SDK, d3 + world-atlas for the map. Fonts: Inter, JetBrains Mono.
 
 AI use: built with Claude Code (code, research agents that collected and quoted the rules, an
-independent review panel). Every rule row was collected from a page the research agent opened, and its
-quote matched against the saved page text. Gemini (via the `agy` CLI) was used only as the evaluated model.
+independent review panel). Every rule row was collected from a page a research agent opened and quoted;
+the saved pages are not in the repo, so check a quote against its live URL. Gemini (via the `agy` CLI) and
+three open models were used only as evaluated models, and a separate agent as the independent checker.
 
 | Before the contest (Nov 11, 2026) | During the contest |
 |---|---|

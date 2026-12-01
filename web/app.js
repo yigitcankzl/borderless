@@ -38,20 +38,35 @@ const PRESETS = {
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 // ---------- worker RPC ----------
-const worker = new Worker("worker.js", { type: "module" });
 let seq = 0;
-const pending = new Map();
-worker.onmessage = ({ data }) => {
-  if (data.type === "progress") return onProgress(data);
-  const p = pending.get(data.id);
-  pending.delete(data.id);
-  data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
-};
-const call = (msg) => new Promise((resolve, reject) => {
-  const id = ++seq;
-  pending.set(id, { resolve, reject });
-  worker.postMessage({ id, ...msg });
-});
+function spawn(progress) {
+  const w = new Worker("worker.js", { type: "module" }), pending = new Map();
+  const me = { busy: 0, team: null };
+  w.onmessage = ({ data }) => {
+    if (data.type === "progress") return progress && onProgress(data);
+    const p = pending.get(data.id);
+    pending.delete(data.id);
+    me.busy--;
+    data.error ? p.reject(new Error(data.error)) : p.resolve(data.result);
+  };
+  me.call = (msg) => new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    me.busy++;
+    w.postMessage({ id, ...msg });
+  });
+  return me;
+}
+const main = spawn(true);
+const call = main.call;
+// Route search is the slow part, so on desktops a couple of helper workers (each with its own copy of the
+// graph, built after the main one is ready) take route_pair queries in parallel. They hold no other state.
+const N_HELPERS = matchMedia("(max-width: 720px)").matches ? 0 : Math.min(2, Math.max(0, (navigator.hardwareConcurrency || 2) - 2));
+const helpers = [];
+for (let i = 0; i < N_HELPERS; i++) {  // they build their graph copy alongside the main one
+  const h = spawn(false);
+  h.call({ op: "load" }).then(() => helpers.push(h), () => {});
+}
 const named = (name, params) => call({ op: "named", name, params });
 const cypher = (q, params) => call({ op: "cypher", cypher: q, params });
 
@@ -198,7 +213,6 @@ function markRefused(lat, lon, keep = true, delay = 0, label = "") {
   if (label) g.append("text").attr("class", "refused-label").attr("x", 9).attr("y", -7).text(label);
 }
 
-const NST_DOC = { "United States": "US visa", Canada: "Canada visa", Australia: "Australia visa" };
 function giveDoc(member, doc) {
   const m = team.find((x) => x.name === member);
   if (m && !m.holds.includes(doc)) m.holds.push(doc);
@@ -226,13 +240,34 @@ const STEP = { 1: '<b class="step">1</b>', 2: '<b class="step">2</b>', 3: '<b cl
 const gn = (t, cls = "") => `<span class="gn ${cls}">${esc(t)}</span>`;
 const gr = (t, back = false, cls = "") => `<span class="gr ${cls}">${back ? "←" : ""}[:${esc(t)}]${back ? "" : "→"}</span>`;
 const gpath = (...parts) => `<div class="gpath">${parts.join("")}</div>`;
-const ENTRY_TEXT = { free: "visa-free", voa: "visa on arrival", eta: "online authorisation" };
+const ENTRY_TEXT = { free: "visa-free", voa: "visa on arrival", eta: "online authorisation", evisa: "e-visa", required: "visa required", banned: "no admission" };
 const hm = (m) => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
 function cypherBox(results) {
-  const ms = results.reduce((s, r) => s + r.ms, 0);
+  const fresh = results.filter((r) => !r.cached), reused = results.length - fresh.length;
+  const ms = fresh.reduce((s, r) => s + r.ms, 0) / Math.max(1, fresh.length);
   const text = [...new Set(results.map((r) => r.cypher))].join("\n\n// ---\n\n");
-  return `<details class="cypher"><summary>Cypher behind this answer · ${results.length} ${results.length === 1 ? "query" : "queries"}, ` +
-    `${Math.round(ms)} ms in Relate</summary><pre>${esc(text)}</pre></details>`;
+  return `<details class="cypher"><summary>Cypher behind this answer · ${fresh.length} ${fresh.length === 1 ? "query" : "queries"}` +
+    `${reused ? ` (+${reused} routes reused)` : ""}, ${ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`}${fresh.length > 1 ? " each on average" : ""} in Relate</summary>` +
+    `<pre>${esc(text)}</pre></details>`;
+}
+
+// route_pair depends only on passport, home airport, held documents and destination, so a re-plan
+// (one more visa for one person) reuses everyone else's routes instead of searching 59k flights again.
+const routeCache = new Map();
+let teamKey = "", teamMembers = [];
+async function routePair(m, dest) {
+  const k = JSON.stringify([m.passport, m.home, [...(m.holds || [])].sort(), dest]);
+  if (routeCache.has(k)) return { ...routeCache.get(k), ms: 0, cached: true };
+  // the least busy worker that has the graph; helpers get this team loaded first
+  const w = [main, ...helpers].reduce((a, b) => (b.busy < a.busy ? b : a));
+  if (w.team !== teamKey) {
+    w.team = teamKey;
+    w.call({ op: "named", name: "clear_team", params: { team: "web" } });
+    w.call({ op: "named", name: "load_team", params: { team: "web", members: teamMembers } });
+  }
+  const r = await w.call({ op: "named", name: "route_pair", params: { team: "web", person: m.name, dest } });
+  routeCache.set(k, r);
+  return r;
 }
 
 async function run() {
@@ -248,26 +283,22 @@ async function run() {
     const members = team.filter((m) => m.name && m.home).map((m) => ({ ...m, home: m.home.toUpperCase() }));
     await named("clear_team", { team: "web" });
     await named("load_team", { team: "web", members });
+    teamKey = JSON.stringify(members); teamMembers = members; main.team = teamKey;
     const homes = await cypher(`MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p)-[:LIVES_NEAR]->(a)
       RETURN p.name AS name, a.lat AS lat, a.lon AS lon`, { team: "web" });
     const missing = members.filter((m) => !homes.rows.some((h) => h.name === m.name));
     drawHomes(homes.rows);
-    const [ranked, all, block, unl] = [
-      await named("meet_ranked", { team: "web", top: 6 }),
-      await named("meet", { team: "web" }),
-      await named("blockers", { team: "web" }),
-      await named("unlock", { team: "web", limit: 50 }),
-    ];
+    const ranked = await named("meet_ranked", { team: "web", top: 6 });
+    const all = await named("meet", { team: "web" });
     meetSet = new Set(all.rows.map((r) => r.code));
     newSet = lastMeetCount === null ? new Set() : new Set([...meetSet].filter((c) => !lastMeetSet.has(c)));
-    blockSet = new Set(block.rows.flatMap((r) => r.blocked));
+    blockSet = new Set();
     paintLand();
-    const worst = block.rows[0];
     $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3>
       ${missing.length ? `<p class="error">Unknown home airport for ${missing.map((m) => esc(m.name)).join(", ")}. Use a 3-letter IATA code.</p>` : ""}
       <p class="summary"><strong id="meet-n">${meetSet.size}</strong> countries let every one of you in without applying for a visa${
         lastMeetCount !== null && lastMeetCount !== meetSet.size ? ` (was ${lastMeetCount})` : ""}.
-      ${worst && worst.blocked.length ? `${esc(worst.member)}'s passport closes ${worst.blocked.length} more that everyone else could enter.` : ""}</p>
+      <span id="worst"></span></p>
       <p class="empty" id="ranking">Routing everyone to the ${ranked.rows.length} closest…</p>`;
     countUp($("#meet-n"), lastMeetCount, meetSet.size);
 
@@ -291,35 +322,53 @@ async function run() {
     cap.route = "";
     showCap();
     lastMeetSet = meetSet;
-    // documents that open exactly the same countries for the same person become one suggestion
-    const groups = new Map();
-    for (const u of unl.rows) {
-      const key = u.member + "|" + [...u.adds].sort().join(",");
-      if (!groups.has(key)) groups.set(key, { member: u.member, docs: [], adds: u.adds });
-      groups.get(key).docs.push(u.document);
-    }
-    const sugg = [...groups.values()].sort((a, b) => b.adds.length - a.adds.length).slice(0, 3);
-    $("#p-unlock").innerHTML = `<h3>${STEP[3]}One visa away</h3>${sugg.length ? sugg.map((u) => `<div class="unlock">
-        <strong title="${esc(u.docs.join(", "))}">${esc(u.member)} + ${u.docs.slice(0, 2).map(esc).join(" or ")}${
-          u.docs.length > 2 ? ` or ${u.docs.length - 2} similar` : ""}</strong> opens ${u.adds.length} more
-        <div class="adds">${[...u.adds].sort().slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div>
-        <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.docs[0])}">Give ${esc(u.member)} a ${esc(u.docs[0])} and re-plan</button></div>`).join("")
-      : `<p class="empty">No single document in the rule set adds a new meeting country for this team.</p>`}
-      ${cypherBox([unl])}`;
-    $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => giveDoc(b.dataset.member, b.dataset.doc)));
-    const routing = [];
-    for (const [k, c] of ranked.rows.entries()) {
-      c.routes = {};
-      for (const n of names) {
-        const r = await named("route_pair", { team: "web", person: n, dest: c.airport });
+    const routing = [], total = ranked.rows.length * names.length;
+    let block = null, rest = null;
+    const routeCity = async (c) => {
+      const rs = await Promise.all(names.map((n) => routePair(members.find((m) => m.name === n), c.airport).then((r) => {
         routing.push(r);
-        c.routes[n] = r.rows[0] || { legal: null, fastest: null };
-      }
+        $("#run").textContent = `Routing ${routing.length}/${total}…`;
+        return r;
+      })));
+      c.routes = Object.fromEntries(names.map((n, i) => [n, rs[i].rows[0] || { legal: null, fastest: null }]));
       c.stuck = names.filter((n) => !c.routes[n].legal);
       c.minutes = names.reduce((t, n) => t + (c.routes[n].legal ? c.routes[n].legal.minutes : 0), 0);
-      if (k === 0) await pickCity(c);  // draw the closest place before routing the rest (one worker, FIFO)
+      if (picked && c !== ranked.rows[0]) showList();
+    };
+    for (const [k, c] of ranked.rows.slice(0, 1).entries()) {
+      await routeCity(c);
+      if (k === 0) {
+        await pickCity(c);  // draw the closest place (and any refused layover) before anything else
+        // queue blockers and unlock on the main worker first, then spread the other places' routes over all workers
+        const blockP = named("blockers", { team: "web" }), unlP = named("unlock", { team: "web", limit: 50 });
+        rest = Promise.all(ranked.rows.slice(1).map(routeCity));
+        block = await blockP;
+        blockSet = new Set(block.rows.flatMap((r) => r.blocked));
+        paintLand();
+        const worst = block.rows[0];
+        if (worst && worst.blocked.length) $("#worst").textContent =
+          `${worst.member}'s passport closes ${worst.blocked.length} more that everyone else could enter.`;
+        const unl = await unlP;
+        // documents that open exactly the same countries for the same person become one suggestion
+        const groups = new Map();
+        for (const u of unl.rows) {
+          const key = u.member + "|" + [...u.adds].sort().join(",");
+          if (!groups.has(key)) groups.set(key, { member: u.member, docs: [], adds: u.adds });
+          groups.get(key).docs.push(u.document);
+        }
+        const sugg = [...groups.values()].sort((a, b) => b.adds.length - a.adds.length).slice(0, 3);
+        $("#p-unlock").innerHTML = `<h3>${STEP[3]}One visa away</h3>${sugg.length ? sugg.map((u) => `<div class="unlock">
+            <strong title="${esc(u.docs.join(", "))}">${esc(u.member)} + ${u.docs.slice(0, 2).map(esc).join(" or ")}${
+              u.docs.length > 2 ? ` or ${u.docs.length - 2} similar` : ""}</strong> opens ${u.adds.length} more
+            <div class="adds">${[...u.adds].sort().slice(0, 8).map(esc).join(", ")}${u.adds.length > 8 ? "…" : ""}</div>
+            <button type="button" class="try" data-member="${esc(u.member)}" data-doc="${esc(u.docs[0])}">Give ${esc(u.member)} a ${esc(u.docs[0])} and re-plan</button></div>`).join("")
+          : `<p class="empty">No single document in the rule set adds a new meeting country for this team.</p>`}
+          ${cypherBox([unl])}`;
+        $("#p-unlock").querySelectorAll(".try").forEach((b) => (b.onclick = () => giveDoc(b.dataset.member, b.dataset.doc)));
+      }
       showList();
     }
+    await rest;
     const first = cities[0];
     cities = [...ranked.rows].sort((a, b) => a.stuck.length - b.stuck.length || a.minutes - b.minutes);
     drawCities();
@@ -363,8 +412,8 @@ async function pickCity(c) {
     const pass = countryName[(team.find((m) => m.name === name) || {}).passport] || (w && w.passport) || "";
     const how = !w ? "" : w.citizen ? gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(c.country, "c ok"))
       : u && !OK.includes(w.passport_rule)
-      ? gpath(gn(name, "p"), gr("HOLDS"), gn(u.document, "d"), gr(`UNLOCKS {${ENTRY_TEXT[u.access] || u.access}${u.days ? `, ${u.days} d` : ""}}`),
-          gn(c.country, "c ok")) + (u.source
+      ? gpath(gn(name, "p"), gr("HOLDS"), gn(u.document, "d"), gr("GRANTS"),
+          gn(`:EntryRule {${ENTRY_TEXT[u.access] || u.access}${u.days ? `, ${u.days} d` : ""}}`, "r"), gr("INTO"), gn(c.country, "c ok")) + (u.source
         ? `<a class="src" href="${esc(u.source)}" target="_blank" rel="noopener" title="${esc(u.quote)}">source</a>` : `<span class="src">issuing country</span>`)
       : gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"),
           gr(`ENTRY {${ENTRY_TEXT[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} d` : ""}}`), gn(c.country, "c ok"));
@@ -381,15 +430,19 @@ async function pickCity(c) {
         why.rows.forEach((b) => {
           const i = F.airports.indexOf(b.iata);
           if (i > 0) markRefused(...F.coords[i], true, until, `REFUSED · ${b.iata}`);
-          const rule = b.reason === "airport transit visa required"
-            ? gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"), gr("TRANSIT_VISA", false, "bad"), gn(b.country, "c bad"), gr("IN", true), gn(b.iata, "a"))
-            : gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"), `<span class="gr bad">✕ no entry →</span>`,
-                gn(`${b.country} {no_sterile_transit}`, "c bad"), gr("IN", true), gn(b.iata, "a"));
-          // the one document that would make this connection legal: an exempting one, or entry to a no-airside hub
+          // the refusal as Cypher returned it: a path through the graph (passport -> rule -> country)
+          const rule = gpath(...b.path_nodes.flatMap((n, i) => {
+            const r = b.path_rels[i];
+            const node = gn(n.label === "TransitRule" ? `:TransitRule ${n.name}` : n.name,
+              n.label === "Person" ? "p" : n.label === "TransitRule" ? "r bad" : n.name === b.country ? "c bad" : "c");
+            return r ? [node, gr(r.type + (r.access ? ` {${ENTRY_TEXT[r.access] || r.access}}` : ""), !r.forward,
+              ["SUBJECT_TO", "ENTRY"].includes(r.type) ? "bad" : "")] : [node];
+          }));
+          // the one document that would make this connection legal, as the graph lists it
           const held = (team.find((m) => m.name === name) || {}).holds || [];
-          const fix = [...(b.exempt || []), NST_DOC[b.country]].find((d) => d && DOCS.includes(d) && !held.includes(d));
+          const fix = DOCS.find((d) => (b.fixes || []).includes(d) && !held.includes(d));
           div.innerHTML += `<div class="stamp">Refused at ${esc(b.iata)}, ${esc(b.country)}: ${esc(b.reason)}${rule}
-            ${b.source ? `· <a href="${esc(b.source)}" target="_blank" rel="noopener">source</a>` : ""}
+            ${(b.sources || []).map((x, i) => `· <a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.quote)}">source${b.sources.length > 1 ? ` ${i + 1}` : ""}</a>`).join(" ")}
             ${b.quote ? `<span class="quote">“${esc(b.quote)}”</span>` : ""}
             <span class="cost">Fastest ${esc(F.airports.join(" › "))} ${hm(F.minutes)} is refused; legal route
               ${hm(L.minutes)} (+${hm(L.minutes - F.minutes)}).</span>
@@ -420,21 +473,32 @@ async function drawSchema() {
   const nc = Object.fromEntries(nodes.rows.map((r) => [r.l, r.n]));
   const rc = Object.fromEntries(rels.rows.map((r) => [r.t, r.n]));
   fillTiles({ ...nc, ...rc, rules: citedRules });
-  const N = { Team: [80, 70], Person: [230, 190], Document: [450, 70], Country: [650, 190], Airport: [450, 300] };
-  const E = [["Person", "Team", "MEMBER_OF"], ["Person", "Document", "HOLDS"], ["Document", "Country", "UNLOCKS"],
-    ["Person", "Country", "CITIZEN_OF"], ["Person", "Airport", "LIVES_NEAR"], ["Airport", "Country", "IN"]];
-  const LOOPS = [["Country", "ENTRY", -70], ["Country", "TRANSIT_VISA", 70], ["Airport", "FLIGHT", 180]];
+  const N = { Team: [62, 62], Document: [330, 62], EntryRule: [560, 62], Source: [790, 62],
+    Person: [150, 200], Airport: [330, 285], Country: [560, 240], TransitRule: [790, 240] };
+  // [from, to, type, perpendicular offset, label position along the line]: two relationships between the
+  // same pair are drawn side by side
+  const E = [["Person", "Team", "MEMBER_OF", 0, 0.42], ["Person", "Document", "HOLDS", 0, 0.62], ["Document", "EntryRule", "GRANTS"],
+    ["EntryRule", "Country", "INTO", -8], ["EntryRule", "Country", "FOR", 8], ["EntryRule", "Source", "CITES"],
+    ["TransitRule", "Source", "CITES", 0, 0.5, true], ["Document", "TransitRule", "EXEMPTS", 0, 0.28],
+    ["Country", "TransitRule", "SUBJECT_TO", -8, 0.44], ["TransitRule", "Country", "AT", -8, 0.56],
+    ["Person", "Country", "CITIZEN_OF", 0, 0.62], ["Person", "Airport", "LIVES_NEAR"], ["Airport", "Country", "IN"]];
+  const LOOPS = [["Country", "ENTRY", 90], ["Airport", "FLIGHT", 180]];
   const R = 44, s = d3.select("#schema");
   s.selectAll("*").remove();
   s.append("defs").append("marker").attr("id", "ah").attr("viewBox", "0 0 10 10").attr("refX", 9).attr("refY", 5)
     .attr("markerWidth", 7).attr("markerHeight", 7).attr("orient", "auto-start-reverse")
     .append("path").attr("d", "M0,0L10,5L0,10z").attr("class", "s-head");
   const lbl = (t) => `${t} · ${(rc[t] || 0).toLocaleString()}`;
-  for (const [a, b, t] of E) {
+  for (const [a, b, t, off = 0, at = 0.5, flip = false] of E) {
     const [x1, y1] = N[a], [x2, y2] = N[b], d = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / d, uy = (y2 - y1) / d;
+    let px = -uy, py = ux, k = off + Math.sign(off) * 10;  // unit perpendicular; label sits beyond the offset
+    if (!off) { if (py > 0 || (py === 0 && px < 0)) { px = -px; py = -py; } k = flip ? -9 : 9; }  // single line: label above/right
     s.append("line").attr("class", "s-edge").attr("marker-end", "url(#ah)")
-      .attr("x1", x1 + ux * R).attr("y1", y1 + uy * R).attr("x2", x2 - ux * (R + 3)).attr("y2", y2 - uy * (R + 3));
-    s.append("text").attr("class", "s-rel").attr("x", (x1 + x2) / 2).attr("y", (y1 + y2) / 2 - 6).attr("text-anchor", "middle").text(lbl(t));
+      .attr("x1", x1 + ux * R + px * (off ? k - Math.sign(off) * 10 : 0)).attr("y1", y1 + uy * R + py * (off ? k - Math.sign(off) * 10 : 0))
+      .attr("x2", x2 - ux * (R + 3) + px * (off ? k - Math.sign(off) * 10 : 0)).attr("y2", y2 - uy * (R + 3) + py * (off ? k - Math.sign(off) * 10 : 0));
+    const lx = x1 + (x2 - x1) * at + px * k, ly = y1 + (y2 - y1) * at + py * k;
+    s.append("text").attr("class", "s-rel").attr("x", lx).attr("y", ly + 4)
+      .attr("text-anchor", Math.abs(px) > 0.7 ? (px * k > 0 ? "start" : "end") : "middle").text(lbl(t));
   }
   for (const [n, t, deg] of LOOPS) {  // self-relationships drawn as a loop at angle `deg` (0 = right, clockwise)
     const [x, y] = N[n], a = (deg * Math.PI) / 180, a1 = a - 0.35, a2 = a + 0.35, out = 95;
@@ -517,8 +581,8 @@ async function unlockChart(doc) {
   $("#doc-seg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.textContent === doc));
   const r = await cypher(`UNWIND $pps AS pp
 MATCH (pc:Country {code: pp})
-OPTIONAL MATCH (:Document {kind: $doc})-[u:UNLOCKS]->(d:Country)
-  WHERE u.access IN $ok AND (size(u.passports) = 0 OR pp IN u.passports) AND d <> pc
+OPTIONAL MATCH (:Document {kind: $doc})-[:GRANTS]->(r:EntryRule)-[:INTO]->(d:Country)
+  WHERE r.access IN $ok AND (r.any_passport OR EXISTS { (r)-[:FOR]->(pc) }) AND d <> pc
     AND NOT EXISTS { (pc)-[e:ENTRY]->(d) WHERE e.access IN $ok }
 WITH pc, collect(DISTINCT d.name) AS adds
 RETURN pc.name AS name, size(adds) AS n, adds ORDER BY n DESC, name`, { pps: UNLOCK_PASSPORTS, doc, ok: OK });
@@ -548,10 +612,17 @@ async function evalChart() {
     <span class="tip" aria-hidden="true">From memory: ${part(m.memory)}; said yes wrongly ${m.memory.wrong_yes}×, no wrongly ${m.memory.wrong_no}×
       <br><b>With Borderless:</b> ${part(m.mcp)}; wrong yes ${m.mcp.wrong_yes}×, wrong no ${m.mcp.wrong_no}×, ${m.mcp.avg_tool_calls} tool calls per answer</span>
   </div>`).join("");
-  $("#ev-note").textContent = `${d.questions} questions: 80 transit, 80 entry with a held document, 40 whole-team. ` +
-    `From memory the models mostly said no to trips the rules allow (a missed option); with the tools every answer ` +
-    `came from at least one tool call. An independent agent that answered 30 of them from official pages only agrees with the graph on 28, ` +
-    `disagrees on none, and is unsure on 2 (eval/spotcheck-30.jsonl).`;
+  $("#ev-note").textContent = `${d.questions} questions: 80 transit, 80 entry with a held document, 40 whole-team, ` +
+    `expected answers from the graph's own rules. From memory the models mostly said no to trips the rules allow ` +
+    `(a missed option); with the tools every answer that came back used at least one tool call.`;
+  const sc = d.spotcheck;
+  if (sc) {
+    const sure = sc.n - sc.unsure, tot = sure * sc.models.length, s2 = (k) => sc.models.reduce((s, m) => s + m[k], 0);
+    $("#ev-ind").innerHTML = `Scored instead against an independent agent that answered a seeded random ${sc.n} from ` +
+      `official government pages only: <b>${pct(s2("memory"), tot)}%</b> from memory, <b>${pct(s2("mcp"), tot)}%</b> with Borderless ` +
+      `(on the ${sure} it could settle). The graph agrees with that agent on ${sc.agree}, disagrees on ${sc.disagree} ` +
+      `(conflicting official pages), and ${sc.unsure} hinge on a detail the question doesn't give.`;
+  }
 }
 whenSeen($("#agents"), () => $("#agents").classList.add("go"));
 
@@ -567,15 +638,24 @@ const EXAMPLES = [
   ["Your team, as a graph", `MATCH (:Team {name: 'web'})<-[:MEMBER_OF]-(p:Person)-[:CITIZEN_OF]->(c:Country)
 OPTIONAL MATCH (p)-[:HOLDS]->(d:Document)
 RETURN p.name AS person, c.name AS passport, collect(d.kind) AS holds`],
-  ["Where Kofi's Ghanaian passport needs an airport transit visa", `MATCH (:Country {code: 'GH'})-[t:TRANSIT_VISA]->(hub:Country)
-RETURN hub.name AS hub, t.exempt AS unless_holding, t.source_url AS source
-ORDER BY hub`],
-  ["What a US visa opens for Indian passports", `MATCH (:Document {kind: 'US visa'})-[u:UNLOCKS]->(c:Country)
-WHERE size(u.passports) = 0 OR 'IN' IN u.passports
-RETURN c.name AS country, u.access AS access, u.days AS days, u.source_url AS source
+  ["Where Kofi's Ghanaian passport needs an airport transit visa", `MATCH (:Country {code: 'GH'})-[:SUBJECT_TO]->(t:TransitRule)-[:AT]->(hub:Country)
+OPTIONAL MATCH (d:Document)-[:EXEMPTS]->(t)
+WITH hub, t, collect(d.kind) AS unless_holding
+MATCH (t)-[:CITES]->(s:Source)
+RETURN hub.name AS hub, unless_holding, s.url AS source ORDER BY hub`],
+  ["What a US visa opens for Indian passports", `MATCH (:Document {kind: 'US visa'})-[:GRANTS]->(r:EntryRule)-[:INTO]->(c:Country)
+WHERE r.any_passport OR EXISTS { (r)-[:FOR]->(:Country {code: 'IN'}) }
+OPTIONAL MATCH (r)-[:CITES]->(s:Source)
+RETURN c.name AS country, r.access AS access, r.days AS days, s.url AS source
 ORDER BY country`],
-  ["Hubs with no airside transit", `MATCH (c:Country) WHERE c.no_sterile_transit
-RETURN c.name AS country, c.transit_rule AS rule, c.transit_source AS source`],
+  ["Which source pages your team's transit risks rest on", `MATCH (:Team {name: 'web'})<-[:MEMBER_OF]-(p:Person)-[:CITIZEN_OF]->(:Country)
+      -[:SUBJECT_TO]->(t:TransitRule)-[:CITES]->(s:Source)
+WHERE NOT EXISTS { (p)-[:HOLDS]->(:Document)-[:EXEMPTS]->(t) }
+RETURN s.url AS source, collect(DISTINCT p.name) AS affects, count(DISTINCT t) AS rules
+ORDER BY rules DESC`],
+  ["Hubs with no airside transit", `MATCH (t:TransitRule {kind: 'no_airside'})-[:AT]->(c:Country)
+MATCH (t)-[:CITES]->(s:Source)
+RETURN c.name AS country, t.rule AS rule, collect(s.url) AS sources`],
   ["Busiest airports", `MATCH (a:Airport)-[:IN]->(c:Country)
 RETURN a.iata AS iata, a.city AS city, c.name AS country, a.degree AS routes_out
 ORDER BY routes_out DESC LIMIT 10`],
@@ -658,11 +738,12 @@ document.body.insertAdjacentHTML("beforeend", `<datalist id="airports">${airport
 drawMap();
 renderTeam();
 const stats = (await cypher(`MATCH ()-[f:FLIGHT]->() WITH count(f) AS flights
-  MATCH ()-[r:UNLOCKS|TRANSIT_VISA]->() WHERE r.source_url IS NOT NULL RETURN flights, count(r) AS rules`)).rows[0];
+  MATCH (r) WHERE (r:EntryRule OR r:TransitRule) AND EXISTS { (r)-[:CITES]->() }
+  WITH flights, count(r) AS rules MATCH (s:Source) RETURN flights, rules, count(s) AS sources`)).rows[0];
 citedRules = stats.rules;
 $("#loader").classList.add("done");
 $("#built").textContent = `relate-wasm · graph built in this tab in ${(loaded.ms / 1000).toFixed(1)} s · ` +
-  `${stats.flights.toLocaleString()} flights · ${stats.rules.toLocaleString()} cited rules`;
+  `${stats.flights.toLocaleString()} flights · ${stats.rules.toLocaleString()} cited rules · ${stats.sources} sources`;
 setupConsole();
 $("#run").disabled = false;
 // counters, schema and charts first (a few ms of Cypher), then the default team's answer

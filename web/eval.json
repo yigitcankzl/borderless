@@ -157,5 +157,32 @@
     "answers_without_tools": 0
    }
   }
- ]
+ ],
+ "spotcheck": {
+  "n": 30,
+  "seed": 20261201,
+  "agree": 23,
+  "disagree": 1,
+  "unsure": 6,
+  "disagreements": [
+   "lg-team186-BS"
+  ],
+  "models": [
+   {
+    "model": "gpt-oss-120b",
+    "memory": 12,
+    "mcp": 20
+   },
+   {
+    "model": "gemma-4-26b",
+    "memory": 13,
+    "mcp": 23
+   },
+   {
+    "model": "qwen3.6-35b-a3b",
+    "memory": 18,
+    "mcp": 22
+   }
+  ]
+ }
 }
