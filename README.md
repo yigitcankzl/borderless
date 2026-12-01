@@ -10,9 +10,9 @@ Where can a team with mixed passports meet, and how does everyone get there lega
 > - **The moment:** Juan's fastest flight to Marrakech connects in Atlanta, and he would be refused at boarding
 >   (the US has no airside transit). Borderless shows that as a graph path with the rule's source, routes him
 >   via Madrid, and one click ("give Juan a US visa") makes the fast route legal.
-> - **Evidence:** on 200 questions, three open models answer 69% correctly from memory and 96% with the
->   Borderless MCP tools. The expected answers come from this graph's cited rules, so we also checked a random
->   30 against official pages by hand (see [Evaluation](#evaluation)).
+> - **Evidence:** on 200 questions, three open models answer 71% correctly from memory and 96% with the
+>   Borderless MCP tools. The expected answers come from this graph's cited rules, so an independent check of a
+>   random 30 against official pages only was run: 28 agree, 0 disagree, 2 unsure (see [Evaluation](#evaluation)).
 > - **Coverage:** passport rules for 199 passports × 241 destinations; hand-curated, cited rules for
 >   third-country visas at 40 destinations and airport-transit rules for 30 transit countries plus 5 no-airside-transit
 >   countries. Outside those, the passport rule alone decides.
@@ -33,7 +33,7 @@ is a graph problem nobody does by hand well:
 
 Borderless answers all three, and every answer is a path through a graph. Every curated rule edge
 (third-country unlocks, transit visas, no-sterile-transit hubs) carries its source URL and a verbatim quote. It works for people (a map in the browser, a CLI) and for AI
-agents (an MCP server). On 200 visa and transit questions, three open models answer 69% correctly from
+agents (an MCP server). On 200 visa and transit questions, three open models answer 71% correctly from
 memory and 96% with the Borderless MCP tools (see [Evaluation](#evaluation) for how the answers were checked).
 
 ## Why not an existing tool?
@@ -215,19 +215,28 @@ from memory, and as an agent with a real `borderless-mcp` server (stdio, its own
 
 | Model | From memory | With Borderless (MCP) | Wrong yes, memory → MCP | Wrong no, memory → MCP | Tool calls per answer |
 |---|---|---|---|---|---|
-| gpt-oss-120b | 126/200 | 181/200 | 15 → 15 | 59 → 1 | 3.3 |
-| gemma-4-26b | 130/200 | 195/200 | 29 → 1 | 41 → 3 | 2.9 |
-| qwen3.6-35b-a3b | 159/200 | 195/200 | 7 → 0 | 34 → 5 | 3.3 |
+| gpt-oss-120b | 134/200 | 184/200 | 13 → 14 | 52 → 1 | 3.3 |
+| gemma-4-26b | 131/200 | 195/200 | 27 → 0 | 42 → 3 | 2.9 |
+| qwen3.6-35b-a3b | 160/200 | 198/200 | 7 → 0 | 33 → 1 | 3.2 |
 
 - From memory the models mostly err on the side of "no": they would tell a traveller a trip is impossible when
   the rules allow it (a missed option), and some say yes to connections that refuse them at boarding.
 - With the tools, every answer came from at least one tool call (none answered without calling a tool).
 - What is left: gpt-oss-120b sometimes starts with "YES" and then says the connection is refused (counted as
-  wrong, as scored); 4 of Qwen's 5 remaining misses are UAE rules our data labels visa on arrival while
-  their condition says to apply online first, which the model reasonably read as an application.
-- Caveat: the ground truth is the rules in this graph, sampled from official sources and checked on 2026-11-30.
-  The eval measures whether an agent can get those rules right, not whether the rules are current today.
-  The models ran at temperature 0 through an OpenAI-compatible endpoint; any such endpoint works.
+  wrong, as scored), which is most of its wrong yeses.
+- **Independent check.** The expected answers come from this graph's cited rules, so a separate agent answered a
+  random 30 of the questions from official government pages only, without seeing the graph or our answers
+  (`eval/spotcheck-30.jsonl`, with source and quote for each). It agrees with the graph on **28 of 30**, disagrees
+  on none, and is unsure on 2 whose official rule depends on a detail the question doesn't give (a multiple-entry
+  US visa for the Dutch Caribbean; a Japan visa already used, for Taiwan's travel authorisation).
+- **The eval found a bug in our data.** In the first run, Qwen kept answering "no" for the UAE's document-based
+  entry, because our rule's condition text said "apply online before travel". The official sources say both:
+  MOFA announces a visa on arrival, and ICP also offers it online in advance. We rewrote the condition to say
+  that, rebuilt the store, regenerated the questions and reran every model.
+- Caveat: the ground truth is the rules in this graph, sampled from official sources and checked on 2026-11-30
+  (UAE on 2026-12-01). The eval measures whether an agent gets those rules right, not whether they are current
+  on the day you read this. Models ran at temperature 0 through an OpenAI-compatible API; set `EVAL_BASE_URL`
+  and `EVAL_API_KEY` (see `.env.example`) for any provider that serves them, or a local vLLM/Ollama.
 
 ```bash
 export EVAL_BASE_URL=https://your-openai-compatible-endpoint/v1 EVAL_API_KEY=...

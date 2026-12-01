@@ -550,7 +550,8 @@ async function evalChart() {
   </div>`).join("");
   $("#ev-note").textContent = `${d.questions} questions: 80 transit, 80 entry with a held document, 40 whole-team. ` +
     `From memory the models mostly said no to trips the rules allow (a missed option); with the tools every answer ` +
-    `came from at least one tool call. The graph's own answers match the cited ground truth ${d.graph.correct}/${d.graph.n} (sanity check).`;
+    `came from at least one tool call. An independent agent that answered 30 of them from official pages only agrees with the graph on 28, ` +
+    `disagrees on none, and is unsure on 2 (eval/spotcheck-30.jsonl).`;
 }
 whenSeen($("#agents"), () => $("#agents").classList.add("go"));
 
