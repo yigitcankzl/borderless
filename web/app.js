@@ -356,6 +356,7 @@ async function run() {
           if (!groups.has(key)) groups.set(key, { member: u.member, docs: [], adds: u.adds });
           groups.get(key).docs.push(u.document);
         }
+        for (const g of groups.values()) g.docs.sort((a, b) => DOCS.indexOf(a) - DOCS.indexOf(b));  // stable: US visa first
         const sugg = [...groups.values()].sort((a, b) => b.adds.length - a.adds.length).slice(0, 3);
         $("#p-unlock").innerHTML = `<h3>${STEP[3]}One visa away</h3>${sugg.length ? sugg.map((u) => `<div class="unlock">
             <strong title="${esc(u.docs.join(", "))}">${esc(u.member)} + ${u.docs.slice(0, 2).map(esc).join(" or ")}${

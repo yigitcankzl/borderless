@@ -266,8 +266,8 @@ body { font-size: 15px; -webkit-font-smoothing: antialiased; }
 .hero { text-align: center; padding-top: 40px; padding-bottom: 26px; }
 .kicker { margin: 0 0 12px; font-size: 19px; font-weight: 500; color: var(--muted); }
 h1 { margin: 0; font-size: clamp(44px, 5.2vw, 76px); line-height: 1; letter-spacing: -.05em; font-weight: 700; }
-h1 br.m { display: none; }
-@media (max-width: 720px) { h1 br.m { display: inline; } }
+h1 .nw { white-space: nowrap; }
+@media (max-width: 420px) { h1 .nw { white-space: normal; } }
 .sub { max-width: 860px; margin: 16px auto 0; font-size: 17px; line-height: 1.55; color: var(--muted); }
 .cta { display: flex; gap: 14px; justify-content: center; margin-top: 34px; flex-wrap: wrap; }
 .meta { margin: 22px 0 0; font-size: 15px; color: var(--muted); }
