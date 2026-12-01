@@ -10,6 +10,9 @@ Each category is half yes, half no. Ground truth is computed through the graph w
 and MCP server use; each question lists the rule sources it rests on. Only rules with source_type=official
 are sampled; questions whose answer rests on an unofficial (Wikipedia) row are skipped.
 """
+import os
+
+os.environ.setdefault("BORDERLESS_DATE", "2026-12-01")  # rules as checked when the questions were written
 import csv
 import json
 import random

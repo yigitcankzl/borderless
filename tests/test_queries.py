@@ -130,6 +130,17 @@ def test_unchecked_layover_is_one_no_rule_covers():
     # HHH has a curated TransitRule (checked), Ann can enter Meetland; Beta has no rule and Ann can't enter it
     assert Q.unchecked_layovers(world(), "t", "Ann", ["HHH", "BBB", "MMM"]) == [{"iata": "BBB", "country": "Beta"}]
 
+
+def test_rules_apply_only_on_their_dates():
+    db = world(["US visa"])
+    db.execute("MATCH (r:EntryRule) SET r.valid_until = '2026-12-31'")
+    assert Q.why(db, "t", "Bob", "MM", on="2026-12-31")["can_enter"]
+    assert not Q.why(db, "t", "Bob", "MM", on="2027-01-01")["can_enter"]
+    db = world()
+    db.execute("MATCH (t:TransitRule {kind: 'atv'}) SET t.valid_from = '2030-01-01'")
+    assert Q.route(db, "t", "Bob", "MMM", on="2029-12-31")[0]["airports"] == ["BBB", "HHH", "MMM"]
+    assert Q.route(db, "t", "Bob", "MMM", on="2030-01-01") == []
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

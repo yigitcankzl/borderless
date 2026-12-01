@@ -46,7 +46,7 @@ def main(n=60):
         best = pair["legal"]["minutes"] if pair["legal"] else None
         for name, q in (("per_path", Q.QUERIES["route"]), ("qpp", QPP)):
             s = time.time()
-            rows = list(db.execute(q, {"ok": Q.OK, "team": "bench", "person": "x", "dest": dest, "k": 1, "legal": True}))
+            rows = list(db.execute(q, {"ok": Q.OK, "on": Q.today(), "team": "bench", "person": "x", "dest": dest, "k": 1, "legal": True}))
             t[name] += time.time() - s
             got = rows[0]["minutes"] if rows else None
             if got != best:

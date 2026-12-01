@@ -53,7 +53,8 @@ function spawn(progress) {
     const id = ++seq;
     pending.set(id, { resolve, reject });
     me.busy++;
-    w.postMessage({ id, ...msg });
+    // every query gets the travel date the curated rules are judged on ($on), unless it sets its own
+    w.postMessage({ id, ...msg, params: { on: travelDate(), ...(msg.params || {}) } });
   });
   return me;
 }
@@ -68,6 +69,9 @@ for (let i = 0; i < N_HELPERS; i++) {  // they build their graph copy alongside 
   h.call({ op: "load" }).then(() => helpers.push(h), () => {});
 }
 const named = (name, params) => call({ op: "named", name, params });
+// travel date: curated rules carry valid_from / valid_until; queries keep only the rules in force on $on
+const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);  // local date
+const travelDate = () => (document.querySelector("#date") || {}).value || today;
 const cypher = (q, params) => call({ op: "cypher", cypher: q, params });
 
 // ---------- state ----------
@@ -256,7 +260,7 @@ function cypherBox(results) {
 const routeCache = new Map();
 let teamKey = "", teamMembers = [];
 async function routePair(m, dest) {
-  const k = JSON.stringify([m.passport, m.home, [...(m.holds || [])].sort(), dest]);
+  const k = JSON.stringify([m.passport, m.home, [...(m.holds || [])].sort(), dest, travelDate()]);
   if (routeCache.has(k)) return { ...routeCache.get(k), ms: 0, cached: true };
   // the least busy worker that has the graph; helpers get this team loaded first
   const w = [main, ...helpers].reduce((a, b) => (b.busy < a.busy ? b : a));
@@ -292,12 +296,14 @@ async function run() {
     const all = await named("meet", { team: "web" });
     meetSet = new Set(all.rows.map((r) => r.code));
     newSet = lastMeetCount === null ? new Set() : new Set([...meetSet].filter((c) => !lastMeetSet.has(c)));
+    const lost = lastMeetCount === null ? [] : [...lastMeetSet].filter((c) => !meetSet.has(c)).map((c) => countryName[c] || c);
     blockSet = new Set();
     paintLand();
     $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3>
       ${missing.length ? `<p class="error">Unknown home airport for ${missing.map((m) => esc(m.name)).join(", ")}. Use a 3-letter IATA code.</p>` : ""}
       <p class="summary"><strong id="meet-n">${meetSet.size}</strong> countries let every one of you in without applying for a visa${
-        lastMeetCount !== null && lastMeetCount !== meetSet.size ? ` (was ${lastMeetCount})` : ""}.
+        lastMeetCount !== null && lastMeetCount !== meetSet.size ? ` (was ${lastMeetCount})` : ""}${
+        travelDate() !== today ? ` on ${esc(travelDate())}` : ""}.${lost.length ? ` <span class="lost">No longer open: ${lost.map(esc).join(", ")}.</span>` : ""}
       <span id="worst"></span></p>
       <p class="empty" id="ranking">Routing everyone to the ${ranked.rows.length} closest…</p>`;
     countUp($("#meet-n"), lastMeetCount, meetSet.size);
@@ -414,7 +420,7 @@ async function pickCity(c) {
     const how = !w ? "" : w.citizen ? gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(c.country, "c ok"))
       : u && !OK.includes(w.passport_rule)
       ? gpath(gn(name, "p"), gr("HOLDS"), gn(u.document, "d"), gr("GRANTS"),
-          gn(`:EntryRule {${ENTRY_TEXT[u.access] || u.access}${u.days ? `, ${u.days} d` : ""}}`, "r"), gr("INTO"), gn(c.country, "c ok")) + (u.source
+          gn(`:EntryRule {${ENTRY_TEXT[u.access] || u.access}${u.days ? `, ${u.days} d` : ""}${u.valid_until ? `, until ${u.valid_until}` : ""}}`, "r"), gr("INTO"), gn(c.country, "c ok")) + (u.source
         ? `<a class="src" href="${esc(u.source)}" target="_blank" rel="noopener" title="${esc(u.quote)}">source</a>` : `<span class="src">issuing country</span>`)
       : gpath(gn(name, "p"), gr("CITIZEN_OF"), gn(pass, "c"),
           gr(`ENTRY {${ENTRY_TEXT[w.passport_rule] || w.passport_rule}${w.passport_days ? `, ${w.passport_days} d` : ""}}`), gn(c.country, "c ok"));
@@ -461,6 +467,7 @@ async function pickCity(c) {
       drawArc(L.coords, false, true, t);
     }
     div.querySelectorAll(".fix").forEach((btn) => (btn.onclick = () => giveDoc(btn.dataset.member, btn.dataset.doc)));
+    if (picked !== c || !$("#rlist")) return;  // a re-plan started while this city was drawing
     $("#rlist").append(div);
   }
   if (picked !== c) return;
@@ -660,6 +667,17 @@ ORDER BY country`],
 WHERE NOT EXISTS { (p)-[:HOLDS]->(:Document)-[:EXEMPTS]->(t) }
 RETURN s.url AS source, collect(DISTINCT p.name) AS affects, count(DISTINCT t) AS rules
 ORDER BY rules DESC`],
+  ["Rules that start or expire on a date ($on is the travel date)", `MATCH (d:Document)-[:GRANTS]->(r:EntryRule)-[:INTO]->(c:Country)
+WHERE r.valid_from IS NOT NULL OR r.valid_until IS NOT NULL
+RETURN c.name AS country, collect(d.kind) AS documents, r.valid_from AS from, r.valid_until AS until,
+       (r.valid_from IS NULL OR r.valid_from <= $on) AND (r.valid_until IS NULL OR $on <= r.valid_until) AS in_force
+ORDER BY until DESC, country`],
+  ["Full-text search: places by a misspelt name", `MATCH (n) SEARCH n IN (FULLTEXT INDEX places FOR 'marakesh~ tbilsi~' LIMIT 10) SCORE AS score
+OPTIONAL MATCH (n)-[:IN]->(c:Country)
+RETURN labels(n)[0] AS kind, coalesce(n.iata, n.code) AS code, n.name AS name, c.name AS country, score`],
+  ["Full-text search: which rules rest on a source that says…", `MATCH (r)-[c:CITES]->(s:Source) SEARCH c IN (FULLTEXT INDEX quotes FOR '"residence permit"' LIMIT 20)
+OPTIONAL MATCH (r)-[:INTO|AT]->(country:Country)
+RETURN DISTINCT labels(r)[0] AS rule, country.name AS country, c.quote AS quote, s.url AS source`],
   ["Hubs with no airside transit", `MATCH (t:TransitRule {kind: 'no_airside'})-[:AT]->(c:Country)
 MATCH (t)-[:CITES]->(s:Source)
 RETURN c.name AS country, t.rule AS rule, collect(s.url) AS sources`],
@@ -722,6 +740,8 @@ $("#tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
 }));
 $("#add").onclick = () => { team.push({ name: "", passport: "TR", home: "", holds: [] }); renderTeam(); };
 $("#run").onclick = run;
+$("#date").value = today;
+$("#date").onchange = () => { if (!$("#run").disabled) run(); };
 addEventListener("resize", () => {
   if (!world) return;
   drawMap(); paintLand(); drawHomes(homesData); drawCities();

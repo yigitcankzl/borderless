@@ -10,6 +10,9 @@
 
 Results go to eval/results-<name>.jsonl; a summary line is printed.
 """
+import os
+
+os.environ.setdefault("BORDERLESS_DATE", "2026-12-01")  # rules as checked when the questions were written
 import argparse
 import json
 import sys

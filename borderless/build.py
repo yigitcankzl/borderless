@@ -81,14 +81,15 @@ RULE_LOAD = {
     "entry_rules": [
         """UNWIND $rows AS r MATCH (d:Country {code: r.dest}) MERGE (doc:Document {kind: r.doc})
 CREATE (doc)-[:GRANTS]->(:EntryRule {id: r.id, access: r.access, days: r.days, conditions: r.conditions,
-    any_passport: size(r.passports) = 0})-[:INTO]->(d)""",
+    any_passport: size(r.passports) = 0, valid_from: r.valid_from, valid_until: r.valid_until})-[:INTO]->(d)""",
         """UNWIND $rows AS r MATCH (e:EntryRule {id: r.id}) UNWIND r.passports AS code
 MATCH (c:Country {code: code}) CREATE (e)-[:FOR]->(c)""",
         """UNWIND $rows AS r MATCH (e:EntryRule {id: r.id}) UNWIND r.sources AS s
 MATCH (src:Source {url: s.url}) CREATE (e)-[:CITES {quote: s.quote, checked_on: s.checked_on, ord: s.ord}]->(src)"""],
     "transit_rules": [
         """UNWIND $rows AS r MATCH (hub:Country {code: r.hub})
-CREATE (:TransitRule {id: r.id, kind: r.kind, needs: r.needs, rule: r.rule})-[:AT]->(hub)""",
+CREATE (:TransitRule {id: r.id, kind: r.kind, needs: r.needs, rule: r.rule, valid_from: r.valid_from,
+    valid_until: r.valid_until})-[:AT]->(hub)""",
         """UNWIND $rows AS r MATCH (t:TransitRule {id: r.id}) UNWIND r.passports AS code
 MATCH (c:Country {code: code}) CREATE (c)-[:SUBJECT_TO]->(t)""",
         """UNWIND $rows AS r MATCH (t:TransitRule {id: r.id}) UNWIND r.exempt AS kind
@@ -101,29 +102,35 @@ MATCH (src:Source {url: s.url}) CREATE (t)-[:CITES {quote: s.quote, checked_on: 
 def rule_rows():
     """Rows for RULE_LOAD, from rules/*.csv. Transit rows that share hub, exemptions and source become one rule."""
     src = lambda r, i=0: {"url": r["source_url"], "quote": r["quote"], "checked_on": r["checked_on"], "ord": i}
+    # validity dates (YYYY-MM-DD, both ends inclusive), taken from the rule's own source; empty = no known limit
+    dates = lambda r: {"valid_from": r.get("valid_from") or None, "valid_until": r.get("valid_until") or None}
     sources = {}
     entry = [{"id": f"I{i}", "doc": d, "dest": c, "access": "free", "days": None, "conditions": "issued by this country",
-              "passports": [], "sources": []}
+              "passports": [], "sources": [], "valid_from": None, "valid_until": None}
              for i, (d, c) in enumerate((d, c) for d, cs in ISSUER.items() for c in cs)]
     for i, r in enumerate(read_rules("unlocks.csv")):
         sources[r["source_url"]] = r["source_type"]
         entry.append({"id": f"E{i}", "doc": r["document"], "dest": r["destination"], "access": r["access"],
                       "days": int(r["days"]) if r["days"].strip().isdigit() else None, "conditions": r["conditions"],
-                      "passports": [] if r["passports"].strip() == "*" else split(r["passports"]), "sources": [src(r)]})
+                      "passports": [] if r["passports"].strip() == "*" else split(r["passports"]), "sources": [src(r)],
+                      **dates(r)})
     transit = {}
     for r in read_rules("transit.csv"):
         sources[r["source_url"]] = r["source_type"]
-        key = (r["transit_country"], r["needs"], r["exempt_documents"], r["source_url"], r["quote"])
+        key = (r["transit_country"], r["needs"], r["exempt_documents"], r["source_url"], r["quote"],
+               r["valid_from"], r["valid_until"])
         t = transit.setdefault(key, {"id": f"T{len(transit)}", "kind": "atv", "needs": r["needs"], "rule": None,
                                      "hub": r["transit_country"], "passports": [], "exempt": split(r["exempt_documents"]),
-                                     "sources": [src(r)]})
+                                     "sources": [src(r)], **dates(r)})
         t["passports"].append(r["passport"])
     nst = {}
     for r in read_rules("no_sterile_transit.csv"):  # one rule per country, every row is a source for it
         sources[r["source_url"]] = r["source_type"]
         t = nst.setdefault(r["country"], {"id": f"N{len(nst)}", "kind": "no_airside", "needs": None, "rule": r["rule"],
-                                          "hub": r["country"], "passports": [], "exempt": [], "sources": []})
+                                          "hub": r["country"], "passports": [], "exempt": [], "sources": [],
+                                          "valid_from": None, "valid_until": None})
         t["sources"].append(src(r, len(t["sources"])))
+        t["valid_from"] = t["valid_from"] or r["valid_from"] or None
     return {"sources": [{"url": u, "type": t} for u, t in sources.items()],
             "entry_rules": entry, "transit_rules": list(transit.values()) + list(nst.values())}
 
@@ -138,7 +145,22 @@ def load_rules(db, codes):
             db.execute(q, {"rows": rows[step]})
 
 
+# Full-text indexes: places by (misspelt) name, and the quoted text of every source a rule cites.
+FULLTEXT = ["CREATE FULLTEXT INDEX places IF NOT EXISTS FOR (n:Airport|Country) ON EACH [n.name, n.city]",
+            "CREATE FULLTEXT INDEX quotes IF NOT EXISTS FOR ()-[c:CITES]-() ON EACH [c.quote]"]
+
+
+def set_ontology(db):
+    """Store the graph's ontology (Ontology Graph Spec 1.1.0) in the store, so an agent writing its own Cypher can
+    read labels, relationship types and what each means with `CALL db.ontology.get()` (RELATE_PREVIEW=ontology)."""
+    try:
+        db.execute("CALL db.ontology.set($o)", {"o": (ROOT / "borderless" / "ontology.json").read_text()})
+    except relate.Error as e:  # preview feature off: the store works the same without it
+        print(f"ontology not stored ({e}); set RELATE_PREVIEW=ontology", file=sys.stderr)
+
+
 def build(store=STORE):
+    os.environ.setdefault("RELATE_PREVIEW", "ontology")  # db.ontology.* is a Relate preview feature
     if store.exists():
         os.remove(store)
     db = relate.connect(str(store))
@@ -175,6 +197,9 @@ def build(store=STORE):
 
     db.execute("MATCH (a:Airport) SET a.degree = COUNT { (a)-[:FLIGHT]->() }")
     load_rules(db, set(names))
+    for q in FULLTEXT:
+        db.execute(q)
+    set_ontology(db)
     counts = db.execute("""MATCH (c:Country) WITH count(c) AS countries
         MATCH (a:Airport) WITH countries, count(a) AS airports
         MATCH ()-[e:ENTRY]->() WITH countries, airports, count(e) AS passport_rules

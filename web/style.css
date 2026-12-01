@@ -447,3 +447,6 @@ button.primary:disabled { opacity: .8; }
 
 @media (max-width: 720px) { .hero-stat { display: inline-block; max-width: 100%; text-align: center; line-height: 1.5; } .hero-stat b, .hero-stat span { white-space: nowrap; } }
 .unchecked { margin-top: 4px; font-size: 12px; color: var(--muted); }
+.travel { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; color: var(--muted); }
+.travel input { font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px; }
+.lost { color: var(--refused); }

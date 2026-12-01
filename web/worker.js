@@ -28,6 +28,7 @@ async function load() {
       postMessage({ type: "progress", step, done: Math.min(i + 4000, rows.length), total: rows.length });
     }
   }
+  for (const q of spec.fulltext || []) ex(q);  // places (misspelt names) and source quotes
   return { ms: performance.now() - t0, queries: spec.queries };
 }
 

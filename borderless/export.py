@@ -2,12 +2,14 @@
 and web/queries.json (the same Cypher the CLI runs, plus the statements that rebuild the graph in WASM).
 """
 import json
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 import relate
 
-from .build import RULE_LOAD, STORE
+from .build import FULLTEXT, RULE_LOAD, STORE
 from .queries import OK, QUERIES
 
 WEB = Path(__file__).resolve().parent.parent / "web"
@@ -26,13 +28,15 @@ CALL (r) { OPTIONAL MATCH (r)-[:FOR]->(c:Country) RETURN collect(c.code) AS pass
 CALL (r) { OPTIONAL MATCH (r)-[x:CITES]->(s:Source) RETURN collect(CASE WHEN s IS NULL THEN NULL ELSE
     {url: s.url, quote: x.quote, checked_on: x.checked_on, ord: x.ord} END) AS sources }
 RETURN r.id AS id, doc.kind AS doc, d.code AS dest, r.access AS access, r.days AS days,
-       r.conditions AS conditions, passports, sources ORDER BY id""",
+       r.conditions AS conditions, r.valid_from AS valid_from, r.valid_until AS valid_until, passports, sources
+ORDER BY id""",
     "transit_rules": """MATCH (t:TransitRule)-[:AT]->(hub:Country)
 CALL (t) { OPTIONAL MATCH (c:Country)-[:SUBJECT_TO]->(t) RETURN collect(c.code) AS passports }
 CALL (t) { OPTIONAL MATCH (d:Document)-[:EXEMPTS]->(t) RETURN collect(d.kind) AS exempt }
 CALL (t) { OPTIONAL MATCH (t)-[x:CITES]->(s:Source) RETURN collect(CASE WHEN s IS NULL THEN NULL ELSE
     {url: s.url, quote: x.quote, checked_on: x.checked_on, ord: x.ord} END) AS sources }
-RETURN t.id AS id, t.kind AS kind, t.needs AS needs, t.rule AS rule, hub.code AS hub, passports, exempt, sources
+RETURN t.id AS id, t.kind AS kind, t.needs AS needs, t.rule AS rule, hub.code AS hub, t.valid_from AS valid_from,
+       t.valid_until AS valid_until, passports, exempt, sources
 ORDER BY id""",
 }
 
@@ -50,15 +54,18 @@ LOAD = {
 }
 INDEXES = ["CREATE INDEX country_code IF NOT EXISTS FOR (c:Country) ON (c.code)",
            "CREATE INDEX airport_iata IF NOT EXISTS FOR (a:Airport) ON (a.iata)"]
+# full-text indexes are created after the data is in (the browser builds them the same way as build.py)
 
 
 def export(store=STORE, out=WEB):
     out.mkdir(exist_ok=True)
-    db = relate.connect(str(store))
-    graph = {k: list(db.execute(q)) for k, q in READ.items()}
-    db.close()
+    with tempfile.TemporaryDirectory() as tmp:  # read a copy: closing a store rewrites the file
+        shutil.copy(store, Path(tmp) / "store.rl")
+        db = relate.connect(str(Path(tmp) / "store.rl"))
+        graph = {k: list(db.execute(q)) for k, q in READ.items()}
+        db.close()
     (out / "graph.json").write_text(json.dumps(graph, separators=(",", ":")))
-    (out / "queries.json").write_text(json.dumps({"ok": OK, "queries": QUERIES, "indexes": INDEXES, "steps": list(LOAD), "load": LOAD}, indent=1))
+    (out / "queries.json").write_text(json.dumps({"ok": OK, "queries": QUERIES, "indexes": INDEXES, "fulltext": FULLTEXT, "steps": list(LOAD), "load": LOAD}, indent=1))
     return {k: len(v) for k, v in graph.items()}
 
 

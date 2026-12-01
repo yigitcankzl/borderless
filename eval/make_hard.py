@@ -1,6 +1,9 @@
 """Write eval/hard.jsonl: questions where memory fails — rules changed in 2025-2026, narrow passport lists,
 and whole-team questions (every member must qualify). Ground truth is computed from the cited rule rows
 (rules/*.csv) through the graph; each question lists the rule sources it depends on."""
+import os
+
+os.environ.setdefault("BORDERLESS_DATE", "2026-12-01")  # rules as checked when the questions were written
 import csv
 import json
 import shutil

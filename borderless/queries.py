@@ -4,7 +4,24 @@ The Cypher text lives in QUERIES so the CLI, the browser demo (web/queries.json)
 run exactly the same statements.
 """
 
+import os
+from datetime import date
+
 OK = ["free", "voa", "eta"]  # no visa application needed before travel
+
+
+def today():
+    """Travel date the rules are judged on: $BORDERLESS_DATE (YYYY-MM-DD) or today."""
+    return os.environ.get("BORDERLESS_DATE") or date.today().isoformat()
+
+
+# A curated rule is in force on the travel date $on (ISO strings compare as dates; both ends inclusive).
+_ON = "({r}.valid_from IS NULL OR {r}.valid_from <= $on) AND ({r}.valid_until IS NULL OR $on <= {r}.valid_until)"
+
+
+def _on(r):
+    return _ON.format(r=r)
+
 
 # Person `p` may enter country `d`: own passport, a passport rule, or an EntryRule granted by a document
 # they hold (for any passport, or FOR theirs). Inlined as a fragment because Cypher has no user-defined
@@ -13,7 +30,7 @@ _CAN_ENTER = """(
   EXISTS {{ ({p})-[:CITIZEN_OF]->({d}) }}
   OR EXISTS {{ ({p})-[:CITIZEN_OF]->(:Country)-[{p}_e:ENTRY]->({d}) WHERE {p}_e.access IN $ok }}
   OR EXISTS {{ ({p})-[:HOLDS]->(:Document)-[:GRANTS]->({p}_r:EntryRule)-[:INTO]->({d})
-              WHERE {p}_r.access IN $ok
+              WHERE {p}_r.access IN $ok AND {on_r}
                 AND ({p}_r.any_passport OR EXISTS {{ ({p}_r)-[:FOR]->(:Country)<-[:CITIZEN_OF]-({p}) }}) }}
 )"""
 
@@ -21,17 +38,17 @@ _CAN_ENTER = """(
 # held document EXEMPTS them from, or a no-airside-transit rule AT a country they cannot enter.
 _REFUSED_AT = """(
   EXISTS {{ ({pc})-[:SUBJECT_TO]->({p}_t:TransitRule)-[:AT]->({hub})
-            WHERE NOT EXISTS {{ ({p})-[:HOLDS]->(:Document)-[:EXEMPTS]->({p}_t) }} }}
-  OR (EXISTS {{ (:TransitRule {{kind: 'no_airside'}})-[:AT]->({hub}) }} AND NOT {can})
+            WHERE {on_t} AND NOT EXISTS {{ ({p})-[:HOLDS]->(:Document)-[:EXEMPTS]->({p}_t) }} }}
+  OR (EXISTS {{ ({p}_n:TransitRule {{kind: 'no_airside'}})-[:AT]->({hub}) WHERE {on_n} }} AND NOT {can})
 )"""
 
 
 def _can(p, d):
-    return _CAN_ENTER.format(p=p, d=d)
+    return _CAN_ENTER.format(p=p, d=d, on_r=_on(f"{p}_r"))
 
 
 def _refused(p, pc, hub):
-    return _REFUSED_AT.format(p=p, pc=pc, hub=hub, can=_can(p, hub))
+    return _REFUSED_AT.format(p=p, pc=pc, hub=hub, can=_can(p, hub), on_t=_on(f"{p}_t"), on_n=_on(f"{p}_n"))
 
 
 QUERIES = {
@@ -78,7 +95,7 @@ WITH collect(p) AS members
 UNWIND members AS m
 MATCH (m)-[:CITIZEN_OF]->(pc:Country)
 MATCH (doc:Document)-[:GRANTS]->(r:EntryRule)-[:INTO]->(d:Country)
-WHERE NOT (m)-[:HOLDS]->(doc) AND r.access IN $ok AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }})
+WHERE NOT (m)-[:HOLDS]->(doc) AND r.access IN $ok AND {_on('r')} AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }})
   AND NOT {_can('m', 'd')} AND all(o IN members WHERE o = m OR {_can('o', 'd')})
 RETURN m.name AS member, doc.kind AS document, collect(DISTINCT d.name) AS adds
 ORDER BY size(adds) DESC LIMIT $limit""",
@@ -149,10 +166,10 @@ RETURN head(paths) AS fastest, head([x IN paths WHERE x.legal]) AS legal""",
 UNWIND $airports AS iata MATCH (:Airport {{iata: iata}})-[:IN]->(hub:Country)
 CALL (p, pc, hub) {{
   MATCH path = (p)-[:CITIZEN_OF]->(pc)-[:SUBJECT_TO]->(t:TransitRule)-[:AT]->(hub)
-  WHERE NOT EXISTS {{ (p)-[:HOLDS]->(:Document)-[:EXEMPTS]->(t) }}
+  WHERE {_on('t')} AND NOT EXISTS {{ (p)-[:HOLDS]->(:Document)-[:EXEMPTS]->(t) }}
   RETURN t, path
   UNION
-  MATCH (t:TransitRule {{kind: 'no_airside'}})-[:AT]->(hub) WHERE NOT {_can('p', 'hub')}
+  MATCH (t:TransitRule {{kind: 'no_airside'}})-[:AT]->(hub) WHERE {_on('t')} AND NOT {_can('p', 'hub')}
   MATCH path = (p)-[:CITIZEN_OF]->(pc)-[:ENTRY]->(hub)<-[:AT]-(t)
   RETURN t, path
 }}
@@ -166,7 +183,7 @@ CALL (t, hub, pc) {{
   OPTIONAL MATCH (d:Document)
   WHERE EXISTS {{ (d)-[:EXEMPTS]->(t) }}
      OR (t.kind = 'no_airside' AND EXISTS {{ (d)-[:GRANTS]->(r:EntryRule)-[:INTO]->(hub)
-          WHERE r.access IN $ok AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }}) }})
+          WHERE r.access IN $ok AND {_on('r')} AND (r.any_passport OR EXISTS {{ (r)-[:FOR]->(pc) }}) }})
   RETURN collect(d.kind) AS fixes
 }}
 RETURN DISTINCT iata, hub.name AS country, t.kind AS kind,
@@ -185,14 +202,39 @@ MATCH (:Airport {{iata: iata}})-[:IN]->(c:Country)
 WHERE NOT EXISTS {{ (:TransitRule)-[:AT]->(c) }} AND NOT {_can('p', 'c')}
 RETURN iata, c.name AS country""",
 
+    # Airports and countries by (misspelt) name, through the `places` full-text index. Among the close matches,
+    # countries first, then the busiest airports (so "london~" finds Heathrow before London, Ontario).
+    "find_place": """MATCH (n) SEARCH n IN (FULLTEXT INDEX places FOR $q LIMIT 20) SCORE AS s
+WITH collect({n: n, s: s}) AS hits
+WITH hits, reduce(m = 0.0, h IN hits | CASE WHEN h.s > m THEN h.s ELSE m END) AS best
+UNWIND hits AS h
+WITH h.n AS n, h.s AS s WHERE s >= best * 0.4
+OPTIONAL MATCH (n)-[:IN]->(c:Country)
+RETURN labels(n)[0] AS kind, coalesce(n.iata, n.code) AS code, n.name AS name, n.city AS city, c.name AS country,
+       n.degree AS routes
+ORDER BY kind = 'Country' DESC, coalesce(routes, 0) DESC LIMIT $limit""",
+
+    # Which curated rules rest on a source that says this: full-text search over the CITES quotes.
+    "search_sources": """MATCH (r)-[c:CITES]->(s:Source) SEARCH c IN (FULLTEXT INDEX quotes FOR $q LIMIT 40)
+OPTIONAL MATCH (doc:Document)-[:GRANTS]->(r)-[:INTO]->(d:Country)
+OPTIONAL MATCH (r)-[:AT]->(hub:Country)
+RETURN labels(r)[0] AS rule, coalesce(d.name, hub.name) AS country, collect(DISTINCT doc.kind) AS documents,
+       count(DISTINCT r) AS rules, c.quote AS quote, s.url AS source
+LIMIT $limit""",
+
+    # One more HOLDS edge, for what_if(): run inside a transaction that is rolled back.
+    "give_document": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person}), (d:Document {kind: $document})
+MERGE (p)-[:HOLDS]->(d) RETURN d.kind AS document""",
+
     # How (or whether) a person may enter a country, with the rule edges that decide it.
     "why": """MATCH (:Team {name: $team})<-[:MEMBER_OF]-(p:Person {name: $person})-[:CITIZEN_OF]->(pc:Country), (d:Country {code: $dest})
 OPTIONAL MATCH (pc)-[e:ENTRY]->(d)
 OPTIONAL MATCH (p)-[:HOLDS]->(doc:Document)-[:GRANTS]->(r:EntryRule)-[:INTO]->(d)
-  WHERE r.any_passport OR EXISTS { (r)-[:FOR]->(pc) }
+  WHERE (r.any_passport OR EXISTS { (r)-[:FOR]->(pc) }) AND """ + _on("r") + """
 OPTIONAL MATCH (r)-[c:CITES]->(s:Source)
 WITH pc, d, e, collect(CASE WHEN doc IS NULL THEN NULL ELSE {document: doc.kind, access: r.access, days: r.days,
-               conditions: r.conditions, source: s.url, quote: c.quote} END) AS unlocks
+               conditions: r.conditions, valid_from: r.valid_from, valid_until: r.valid_until,
+               source: s.url, quote: c.quote} END) AS unlocks
 // `can_enter` uses the same rule as every other query: no visa application needed ($ok access only);
 // unlocks that still need an e-visa are listed but do not count
 RETURN pc.name AS passport, d.name AS destination, pc = d AS citizen, e.access AS passport_rule,
@@ -201,8 +243,9 @@ RETURN pc.name AS passport, d.name AS destination, pc = d AS citizen, e.access A
 }
 
 
-def run(db, name, **params):
-    return list(db.execute(QUERIES[name], {"ok": OK, **params}))
+def run(db, name, on=None, **params):
+    """Run a named query; `on` is the travel date (YYYY-MM-DD) curated rules are judged on, default today()."""
+    return list(db.execute(QUERIES[name], {"ok": OK, "on": on or today(), **params}))
 
 
 def load_team(db, team):
@@ -215,44 +258,80 @@ def load_team(db, team):
     return [m["name"] for m in team["members"] if m["name"] not in loaded]
 
 
-def meet(db, team):
-    return run(db, "meet", team=team)
+def meet(db, team, on=None):
+    return run(db, "meet", on=on, team=team)
 
 
-def meet_ranked(db, team, top=10):
-    return run(db, "meet_ranked", team=team, top=top)
+def meet_ranked(db, team, top=10, on=None):
+    return run(db, "meet_ranked", on=on, team=team, top=top)
 
 
-def blockers(db, team):
-    return run(db, "blockers", team=team)
+def blockers(db, team, on=None):
+    return run(db, "blockers", on=on, team=team)
 
 
-def unlock(db, team, limit=5):
-    return run(db, "unlock", team=team, limit=limit)
+def unlock(db, team, limit=5, on=None):
+    return run(db, "unlock", on=on, team=team, limit=limit)
 
 
-def route(db, team, person, dest_iata, k=5, legal=True):
-    return run(db, "route", team=team, person=person, dest=dest_iata, k=k, legal=legal)
+def route(db, team, person, dest_iata, k=5, legal=True, on=None):
+    return run(db, "route", on=on, team=team, person=person, dest=dest_iata, k=k, legal=legal)
 
 
-def blocked_layovers(db, team, person, airports):
-    return run(db, "blocked_layovers", team=team, person=person, airports=airports)
+def blocked_layovers(db, team, person, airports, on=None):
+    return run(db, "blocked_layovers", on=on, team=team, person=person, airports=airports)
 
 
-def unchecked_layovers(db, team, person, airports):
-    return run(db, "unchecked_layovers", team=team, person=person, airports=airports)
+def unchecked_layovers(db, team, person, airports, on=None):
+    return run(db, "unchecked_layovers", on=on, team=team, person=person, airports=airports)
 
 
-def why(db, team, person, country_code):
-    rows = run(db, "why", team=team, person=person, dest=country_code)
+def why(db, team, person, country_code, on=None):
+    rows = run(db, "why", on=on, team=team, person=person, dest=country_code)
     if not rows:
         raise LookupError(f"no member {person!r} in team {team!r}, or unknown country code {country_code!r}")
     return rows[0]
 
 
-def route_pair(db, team, person, dest_iata):
-    rows = run(db, "route_pair", team=team, person=person, dest=dest_iata)
+def route_pair(db, team, person, dest_iata, on=None):
+    rows = run(db, "route_pair", on=on, team=team, person=person, dest=dest_iata)
     return rows[0] if rows else {"fastest": None, "legal": None}  # no flight path at all
+
+
+def fuzzy(text):
+    """Free text -> a full-text query that tolerates typos: every word gets Lucene's `~`."""
+    import re
+    return " ".join(w + "~" for w in re.findall(r"\w+", text))
+
+
+def find_place(db, text, limit=5):
+    return run(db, "find_place", q=fuzzy(text), limit=limit)
+
+
+def search_sources(db, text, limit=10):
+    return run(db, "search_sources", q=text, limit=limit)
+
+
+def what_if(db, team, person, document, dest_iata=None, on=None):
+    """The plan with one more document for one member, computed inside a transaction that is rolled back, so the
+    store (and the team) is unchanged afterwards. Returns the meeting countries it adds and, with dest_iata,
+    that member's route before and after."""
+    before = {r["name"] for r in meet(db, team, on=on)}
+    route_before = dest_iata and route_pair(db, team, person, dest_iata, on=on)
+    db.autocommit = False
+    try:
+        if not run(db, "give_document", team=team, person=person, document=document):
+            raise LookupError(f"unknown document {document!r} or member {person!r} in team {team!r}")
+        after = {r["name"] for r in meet(db, team, on=on)}
+        route_after = dest_iata and route_pair(db, team, person, dest_iata, on=on)
+    finally:
+        db.rollback()
+        db.autocommit = True
+    out = {"member": person, "document": document, "meet_before": len(before), "meet_after": len(after),
+           "opens": sorted(after - before), "closes": sorted(before - after), "store_changed": False}
+    if dest_iata:
+        out["route_before"], out["route_after"] = route_before, route_after
+    return out
 
 
 def members(db, team):
@@ -260,24 +339,24 @@ def members(db, team):
         "MATCH (:Team {name: $t})<-[:MEMBER_OF]-(p) RETURN p.name AS name ORDER BY name", {"t": team})]
 
 
-def meet_by_flight_time(db, team, shortlist=6):
+def meet_by_flight_time(db, team, shortlist=6, on=None):
     """Re-rank the closest meeting places by everyone's total *legal* flight time.
     ponytail: only the `shortlist` closest by distance are routed (each needs one route_pair per member);
     places where someone has no legal route within two stops drop to the end."""
     out = []
-    for c in meet_ranked(db, team, shortlist):
-        routes = {m: route_pair(db, team, m, c["airport"]) for m in members(db, team)}
+    for c in meet_ranked(db, team, shortlist, on=on):
+        routes = {m: route_pair(db, team, m, c["airport"], on=on) for m in members(db, team)}
         stuck = [m for m, r in routes.items() if not r["legal"]]
         minutes = sum(r["legal"]["minutes"] for r in routes.values() if r["legal"])
         out.append({**c, "total_minutes": minutes, "no_legal_route": stuck, "routes": routes})
     return sorted(out, key=lambda c: (len(c["no_legal_route"]), c["total_minutes"]))
 
 
-def unlock_merged(db, team, limit=3):
+def unlock_merged(db, team, limit=3, on=None):
     """unlock(), with documents that open exactly the same countries for the same member merged
     ("Schengen visa or US visa")."""
     groups = {}
-    for u in unlock(db, team, 50):
+    for u in unlock(db, team, 50, on=on):
         key = (u["member"], tuple(sorted(u["adds"])))
         groups.setdefault(key, []).append(u["document"])
     merged = [{"member": m, "documents": docs, "adds": list(adds)} for (m, adds), docs in groups.items()]

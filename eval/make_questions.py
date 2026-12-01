@@ -2,6 +2,9 @@
 Entry "yes" answers come from rules/unlocks.csv, transit "no" answers from rules/transit.csv and
 rules/no_sterile_transit.csv; "no-entry" and "transit-ok" answers cite the passport-index matrix /
 the absence of a transit rule (weaker evidence, marked as such)."""
+import os
+
+os.environ.setdefault("BORDERLESS_DATE", "2026-12-01")  # rules as checked when the questions were written
 import csv
 import json
 from pathlib import Path

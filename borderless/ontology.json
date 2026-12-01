@@ -1,0 +1,396 @@
+{
+ "schema": "https://neo4j.com/docs/ontology-graph-spec/1.1.0/schema.json",
+ "version": "1",
+ "id": "borderless",
+ "name": "Borderless",
+ "description": "Who can enter where (passport rules plus visas and permits people already hold), which layovers refuse whom, and the official source of every curated rule. A person may enter a country if they are CITIZEN_OF it, their passport's ENTRY access is free/voa/eta, or they HOLD a Document that GRANTS an EntryRule INTO it (any_passport or FOR their passport) in force on the travel date.",
+ "nodes": {
+  "country": {
+   "label": "Country",
+   "description": "A country or territory. Passports are countries too: a person is CITIZEN_OF one.",
+   "properties": {
+    "code": {
+     "type": "STRING",
+     "description": "ISO 3166-1 alpha-2 code, e.g. GE",
+     "key": true
+    },
+    "name": {
+     "type": "STRING",
+     "description": "English name"
+    }
+   }
+  },
+  "airport": {
+   "label": "Airport",
+   "description": "An airport with scheduled flights.",
+   "properties": {
+    "iata": {
+     "type": "STRING",
+     "description": "IATA code, e.g. RAK",
+     "key": true
+    },
+    "name": {
+     "type": "STRING",
+     "description": "Airport name"
+    },
+    "city": {
+     "type": "STRING",
+     "description": "City served"
+    },
+    "lat": {
+     "type": "FLOAT",
+     "description": "Latitude"
+    },
+    "lon": {
+     "type": "FLOAT",
+     "description": "Longitude"
+    },
+    "degree": {
+     "type": "INTEGER",
+     "description": "Number of outgoing FLIGHT routes; hubs have >= 60"
+    }
+   }
+  },
+  "document": {
+   "label": "Document",
+   "description": "A visa or residence permit a person can hold, e.g. 'US visa', 'Schengen residence permit'.",
+   "properties": {
+    "kind": {
+     "type": "STRING",
+     "description": "Document name",
+     "key": true
+    }
+   }
+  },
+  "entry_rule": {
+   "label": "EntryRule",
+   "description": "A curated rule: holders of a Document may enter a Country (INTO), for any passport or only the passports it is FOR. Cites its official Source.",
+   "properties": {
+    "id": {
+     "type": "STRING",
+     "description": "Rule id",
+     "key": true
+    },
+    "access": {
+     "type": "STRING",
+     "description": "How the holder may enter; free, voa (visa on arrival) and eta need no visa application",
+     "one_of": [
+      "free",
+      "voa",
+      "eta",
+      "evisa",
+      "required",
+      "banned"
+     ]
+    },
+    "days": {
+     "type": "INTEGER",
+     "description": "Maximum stay in days, when stated"
+    },
+    "conditions": {
+     "type": "STRING",
+     "description": "Conditions in plain text (e.g. multiple-entry visa only)"
+    },
+    "any_passport": {
+     "type": "BOOLEAN",
+     "description": "True when the rule has no FOR edges and applies to every passport"
+    },
+    "valid_from": {
+     "type": "STRING",
+     "description": "First day the rule applies (YYYY-MM-DD, inclusive); null = no known start"
+    },
+    "valid_until": {
+     "type": "STRING",
+     "description": "Last day the rule applies (YYYY-MM-DD, inclusive); null = no known end"
+    }
+   }
+  },
+  "transit_rule": {
+   "label": "TransitRule",
+   "description": "A curated rule AT a transit country. kind 'atv': passports SUBJECT_TO it need an airport transit visa to change planes airside, unless they hold a Document that EXEMPTS them. kind 'no_airside': the country has no airside transit, so anyone who cannot enter it is refused.",
+   "properties": {
+    "id": {
+     "type": "STRING",
+     "description": "Rule id",
+     "key": true
+    },
+    "kind": {
+     "type": "STRING",
+     "description": "Rule kind",
+     "one_of": [
+      "atv",
+      "no_airside"
+     ]
+    },
+    "needs": {
+     "type": "STRING",
+     "description": "What the traveller needs (atv)"
+    },
+    "rule": {
+     "type": "STRING",
+     "description": "Rule text (no_airside)"
+    },
+    "valid_from": {
+     "type": "STRING",
+     "description": "First day the rule applies (YYYY-MM-DD, inclusive)"
+    },
+    "valid_until": {
+     "type": "STRING",
+     "description": "Last day the rule applies (YYYY-MM-DD, inclusive)"
+    }
+   }
+  },
+  "source": {
+   "label": "Source",
+   "description": "An official (or, where marked, Wikipedia) page a curated rule cites.",
+   "properties": {
+    "url": {
+     "type": "STRING",
+     "description": "Page URL",
+     "key": true
+    },
+    "type": {
+     "type": "STRING",
+     "description": "official or wikipedia",
+     "one_of": [
+      "official",
+      "wikipedia"
+     ]
+    }
+   }
+  },
+  "person": {
+   "label": "Person",
+   "description": "A team member.",
+   "properties": {
+    "name": {
+     "type": "STRING",
+     "description": "Name, unique within a team"
+    }
+   }
+  },
+  "team": {
+   "label": "Team",
+   "description": "A group that wants to meet.",
+   "properties": {
+    "name": {
+     "type": "STRING",
+     "description": "Team name",
+     "key": true
+    }
+   }
+  }
+ },
+ "relationships": {
+  "entry": {
+   "type": "ENTRY",
+   "from": {
+    "node": "country"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "Passport Index rule: holders of the source country's passport entering the target country.",
+   "properties": {
+    "access": {
+     "type": "STRING",
+     "description": "How they may enter",
+     "one_of": [
+      "free",
+      "voa",
+      "eta",
+      "evisa",
+      "required",
+      "banned"
+     ]
+    },
+    "days": {
+     "type": "INTEGER",
+     "description": "Maximum stay in days, when known"
+    }
+   }
+  },
+  "in": {
+   "type": "IN",
+   "from": {
+    "node": "airport"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "The airport is in this country."
+  },
+  "flight": {
+   "type": "FLIGHT",
+   "from": {
+    "node": "airport"
+   },
+   "to": {
+    "node": "airport"
+   },
+   "description": "A scheduled direct route.",
+   "properties": {
+    "minutes": {
+     "type": "INTEGER",
+     "description": "Flight time"
+    },
+    "km": {
+     "type": "INTEGER",
+     "description": "Great-circle distance"
+    },
+    "carriers": {
+     "type": "LIST<STRING>",
+     "description": "Airlines flying it"
+    }
+   }
+  },
+  "grants": {
+   "type": "GRANTS",
+   "from": {
+    "node": "document"
+   },
+   "to": {
+    "node": "entry_rule"
+   },
+   "description": "Holding this document triggers the entry rule."
+  },
+  "into": {
+   "type": "INTO",
+   "from": {
+    "node": "entry_rule"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "The country the entry rule lets the holder enter."
+  },
+  "for": {
+   "type": "FOR",
+   "from": {
+    "node": "entry_rule"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "The rule only applies to this passport (no FOR edges = any passport)."
+  },
+  "subject_to": {
+   "type": "SUBJECT_TO",
+   "from": {
+    "node": "country"
+   },
+   "to": {
+    "node": "transit_rule"
+   },
+   "description": "Holders of this passport are subject to the transit rule."
+  },
+  "at": {
+   "type": "AT",
+   "from": {
+    "node": "transit_rule"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "The transit country the rule applies at."
+  },
+  "exempts": {
+   "type": "EXEMPTS",
+   "from": {
+    "node": "document"
+   },
+   "to": {
+    "node": "transit_rule"
+   },
+   "description": "Holding this document exempts the traveller from the transit rule."
+  },
+  "cites_entry": {
+   "type": "CITES",
+   "from": {
+    "node": "entry_rule"
+   },
+   "to": {
+    "node": "source"
+   },
+   "description": "Where the rule comes from.",
+   "properties": {
+    "quote": {
+     "type": "STRING",
+     "description": "Verbatim quote from the page"
+    },
+    "checked_on": {
+     "type": "STRING",
+     "description": "Date the page was checked"
+    },
+    "ord": {
+     "type": "INTEGER",
+     "description": "Order of the sources"
+    }
+   }
+  },
+  "cites_transit": {
+   "type": "CITES",
+   "from": {
+    "node": "transit_rule"
+   },
+   "to": {
+    "node": "source"
+   },
+   "description": "Where the rule comes from.",
+   "properties": {
+    "quote": {
+     "type": "STRING",
+     "description": "Verbatim quote from the page"
+    },
+    "checked_on": {
+     "type": "STRING",
+     "description": "Date the page was checked"
+    },
+    "ord": {
+     "type": "INTEGER",
+     "description": "Order of the sources"
+    }
+   }
+  },
+  "citizen_of": {
+   "type": "CITIZEN_OF",
+   "from": {
+    "node": "person"
+   },
+   "to": {
+    "node": "country"
+   },
+   "description": "The person's passport."
+  },
+  "holds": {
+   "type": "HOLDS",
+   "from": {
+    "node": "person"
+   },
+   "to": {
+    "node": "document"
+   },
+   "description": "A visa or permit the person already holds."
+  },
+  "lives_near": {
+   "type": "LIVES_NEAR",
+   "from": {
+    "node": "person"
+   },
+   "to": {
+    "node": "airport"
+   },
+   "description": "The person's home airport."
+  },
+  "member_of": {
+   "type": "MEMBER_OF",
+   "from": {
+    "node": "person"
+   },
+   "to": {
+    "node": "team"
+   },
+   "description": "Team membership."
+  }
+ }
+}

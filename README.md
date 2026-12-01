@@ -83,10 +83,24 @@ person holds, and per-layover transit rules on actual flight paths. That join is
 (:Document)-[:EXEMPTS]->(:TransitRule)                                           transit visa there, unless..."
 (:TransitRule {kind: 'no_airside', rule})-[:AT]->(:Country)                     US, CA, AU, MX, NZ
 (:EntryRule|TransitRule)-[:CITES {quote, checked_on}]->(:Source {url, type})    provenance
+(:EntryRule|TransitRule {valid_from, valid_until})                              dates stated by the source
 (:Person)-[:LIVES_NEAR]->(:Airport)-[:IN]->(:Country)
 (:Airport)-[:FLIGHT {minutes}]->(:Airport)
 (:Team)<-[:MEMBER_OF]-(:Person)
 ```
+
+Relate features used, and what for:
+
+| Feature | Used for |
+|---|---|
+| Single-file store (`.rl`), embedded in Python | the CLI and MCP server open it in-process; the 22 MB file is committed |
+| Relate WASM in Web Workers | the same graph and the same Cypher in the browser, plus a live console |
+| Cypher 25: `CALL` subqueries with `UNION`, `EXISTS {}` / `COUNT {}`, `point.distance` | the can-enter and refused-at fragments, the route query, the refusal path |
+| Transactions (`autocommit = False`, then `rollback()`) | `whatif`: plan with one more document, then roll it back so the store never changes |
+| Full-text indexes and `SEARCH … IN (FULLTEXT INDEX …) SCORE AS` | `places`: airports and countries by a misspelt name ("marakesh" → RAK); `quotes`: on `CITES` *relationships*, "which rules rest on a page that says…" |
+| Rule properties and a `$on` parameter | date-aware rules: each curated rule can carry `valid_from` / `valid_until` from its source; every check takes the travel date |
+| Ontology (`db.ontology.set` / `get`, Ontology Graph Spec 1.1.0, preview) | the store carries a described schema (`borderless/ontology.json`) for agents that write their own Cypher |
+| `relate serve` (Bolt, HTTP, MCP) | the committed store in Neo4j Browser, the official Neo4j drivers or any MCP client, read-only |
 
 Rules are nodes rather than edge properties so that who a rule applies to (`FOR`, `SUBJECT_TO`), what
 exempts you from it (`EXEMPTS`) and where it comes from (`CITES`) are all relationships Cypher can walk. 556
@@ -104,6 +118,9 @@ and the browser via `web/queries.json`); ranking the best place runs the route q
 | How does each person get there legally? | enumerates flight paths (direct, 1 stop, 2 stops via hub airports) with three `MATCH` branches in a `CALL` subquery, judges every distinct layover airport once (is the passport `SUBJECT_TO` a `TransitRule` `AT` that country that no held document `EXEMPTS`? is it a no-airside country they can't enter?), and returns the fastest legal path and the fastest path overall, so a refused layover is shown with its rule. `scripts/bench_routes.py` compares this with judging every path, and with a quantified path pattern (`(a) ((:Airport)-[:FLIGHT]->(y) WHERE y = b OR y.degree >= 60){1,3} (b)`): on 60 seeded random trips the shipped query took 17 s in total (and returns both the fastest and the fastest legal path), judging every path took 54 s, and the quantified path pattern took 71 s and, because the hub filter then applies to every stop, gave a slower or no legal route on 3 of the 60 (it can't see one-stop routes through smaller airports). So the legs are spelled out |
 | Which place is best? | the closest few (by distance) re-ranked by everyone's total legal flight time, from the route answers above |
 | Why? | the `ENTRY` edge and the `EntryRule`s a held document `GRANTS` that decide entry, with conditions, source and quote |
+| What if Kofi got a US visa? | `whatif`: add one `HOLDS` edge inside a transaction, re-run "where can we meet" (and a route), roll back: 37 → 52 countries, nothing saved |
+| What changes on my travel date? | every rule check also requires `(r.valid_from IS NULL OR r.valid_from <= $on) AND (r.valid_until IS NULL OR $on <= r.valid_until)`: on 2027-01-15, North Macedonia's US/UK/Canada-visa rule has expired (the government decision runs to 2026-12-31) |
+| Where is "marakesh"? Which rules rely on "residence permit"? | full-text indexes over airport and country names, and over the quotes on `CITES` relationships |
 | Why was this layover refused? | the refusal returned as a path: `(Juan)-[:CITIZEN_OF]->(Mexico)-[:ENTRY {visa required}]->(United States)<-[:AT]-(:TransitRule {no airside transit})`, or `(Kofi)-[:CITIZEN_OF]->(Ghana)-[:SUBJECT_TO]->(:TransitRule)-[:AT]->(Germany)`, with every page the rule `CITES` and the documents that would lift it |
 
 ## Setup and run
@@ -119,6 +136,11 @@ borderless plan atlantic                   # where to meet, everyone's legal rou
 borderless route atlantic Juan RAK         # one person's legal routes
 borderless why offsite Priya GE            # can Priya (India) enter Georgia? her Schengen visa decides; rule + source
 borderless team examples/offsite.json      # (re)load a team from JSON; two example teams ship in the store
+borderless whatif atlantic Kofi "US visa"  # 37 → 52 countries, in a transaction that is rolled back
+borderless --on 2027-01-15 whatif atlantic Kofi "US visa"   # 51: North Macedonia's rule expires 2026-12-31
+borderless route atlantic Juan marakesh    # names work too: full-text search, typos allowed
+borderless find tbilsi                     # TBS, Tbilisi, Georgia
+borderless sources "residence permit"      # curated rules whose official source says this
 ```
 
 `borderless plan atlantic` (5 people on 5 passports; long lines shortened with [...]):
@@ -167,8 +189,9 @@ passports, home airports and held visas, or pick another preset. Every panel has
 { "mcpServers": { "borderless": { "command": "/path/to/borderless/.venv/bin/borderless-mcp" } } }
 ```
 
-Tools: `set_team`, `where_can_we_meet`, `can_transit`, `why_can_enter`, `plan_route`, `best_visa_to_get`,
-`list_documents`.
+Tools (10): `set_team`, `where_can_we_meet`, `can_transit`, `why_can_enter`, `plan_route`, `best_visa_to_get`,
+`what_if` (rolled-back transaction), `find_place` and `search_sources` (full-text), `list_documents`. The
+rule-checking tools take an optional `travel_date`.
 The server instructions tell the agent to answer only from the tools and to quote each rule's source. `plan_route`
 returns the legal route, the refused fastest one (with the refusal path and sources), whether the member can
 enter the destination at all (`can_enter_destination`, with the deciding rule) and any `unchecked_layovers`.
@@ -180,6 +203,18 @@ relate -d data/borderless.rl "MATCH (:Document {kind:'US visa'})-[:GRANTS]->(r:E
 relate -d data/borderless.rl "MATCH (:Country {code:'TR'})-[:SUBJECT_TO]->(t:TransitRule)-[:AT]->(h), (t)-[q:CITES]->(s) RETURN h.name, s.url, q.quote"
 relate -d data/borderless.rl "MATCH p = (:Country {code:'MX'})-[:ENTRY]->(us:Country {code:'US'})<-[:AT]-(:TransitRule {kind:'no_airside'}) RETURN p"
 ```
+
+**Open the store in Neo4j Browser, or with any Neo4j driver** (Relate speaks Bolt; nothing is written):
+
+```bash
+relate serve -d :memory: --load data/borderless.rl --bolt 7687 --http 7474 --auth neo4j:borderless
+# Neo4j Browser (https://browser.neo4j.io): connect to bolt://localhost:7687 as neo4j / borderless
+# or the official driver: GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "borderless"))
+# or raw Cypher for an MCP client: relate serve -d :memory: --load data/borderless.rl --mcp stdio
+```
+
+**The ontology** (a described schema stored in the file; a Relate preview feature):
+`RELATE_PREVIEW=ontology relate -d data/borderless.rl "CALL db.ontology.get()"`.
 
 **Rebuild from sources** (optional): `./scripts/fetch_data.sh && borderless build`, then
 `python -m borderless.export` to refresh the browser files. Tests: `python tests/test_queries.py`.
@@ -268,9 +303,11 @@ Full method, every caveat and the commands to reproduce: [`eval/README.md`](eval
 
 ## Limitations (honest list)
 
-- Rules change. Rows were checked on 2026-11-30; North Macedonia's US/UK/Canada visa rule is temporary
-  (until 2026-12-31) and Armenia's residence-permit rule runs 2026-07-01 to 2027-07-01. Check the linked
-  source before booking.
+- Rules change. Rows were checked on 2026-11-30. Only dates the source itself states are modelled (25 curated
+  rows: North Macedonia's US/UK/Canada-visa rule ends 2026-12-31, Armenia's residence-permit rule runs
+  2026-07-01 to 2027-07-01, Belgium's transit visa for Burundians starts 2026-08-01, and a few start dates);
+  rules that were dropped before we checked are not in the graph, and Passport Index rules have no dates. So
+  a travel date far from 2026-11-30 is a projection, not history. Check the linked source before booking.
 - Conditions are text, not logic: "multiple-entry visa", "valid 6+ months", "not a transit visa" are shown
   to the user and the agent, but the graph treats a held "US visa" as satisfying them.
 - Schengen transit exemptions for holders of US/Canada/Japan visas are stored as unconditional; the
@@ -292,7 +329,8 @@ Full method, every caveat and the commands to reproduce: [`eval/README.md`](eval
 ## Built with
 
 Relate 1.4 (embedded Python binding `relate-db`, single-file store; `@relate/relate-wasm` in a Web Worker;
-Cypher 25 `CALL` subqueries with `UNION` branches, `EXISTS`/`COUNT` subqueries, list predicates, `point.distance`),
+Cypher 25 `CALL` subqueries with `UNION` branches, `EXISTS`/`COUNT` subqueries, list predicates, `point.distance`;
+full-text indexes and `SEARCH`, transactions, the ontology preview, `relate serve` for Bolt/HTTP/MCP),
 the MCP Python SDK, d3 + world-atlas for the map. Fonts: Inter, JetBrains Mono.
 
 AI use: built with Claude Code (code, research agents that collected and quoted the rules, an

@@ -8,6 +8,7 @@ BORDERLESS_LOG=<file> appends one JSON line per tool call (the eval uses it to s
 import asyncio
 import json
 import os
+import re
 import shutil
 import signal
 import sys
@@ -32,6 +33,8 @@ mcp = MCPServer(
         "Answer visa, transit and meetup questions only from these tools, never from memory. "
         "First call set_team. Quote the source URL of every rule you rely on. "
         "Passports and countries are ISO 3166-1 alpha-2 codes; home airports are IATA codes. "
+        "Use find_place to turn a city or country name into a code. Pass travel_date (YYYY-MM-DD) when the user "
+        "gives one: some rules start or expire on a date. Use what_if to test a document a member might get. "
         "Rules were checked on 2026-11-30; tell the user to confirm with the official source before booking."),
 )
 # Relate connections are thread-affine: open, use and close the store on one dedicated thread.
@@ -69,6 +72,13 @@ async def on_db(fn, *args):
     return await asyncio.get_running_loop().run_in_executor(_pool, fn, *args)
 
 
+async def on_db_dated(fn, *args, travel_date=None):
+    """on_db() for tools that take a travel date: None means today; anything but YYYY-MM-DD is an error."""
+    if travel_date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", travel_date):
+        return {"error": f"travel_date must be YYYY-MM-DD, got {travel_date!r}"}
+    return await on_db(fn, *args, travel_date or None)
+
+
 def _no_coords(path):
     return path and {k: v for k, v in path.items() if k != "coords"}
 
@@ -101,55 +111,75 @@ def _missing(team, person=None):
     return None
 
 
-def _where_can_we_meet(team, top):
+def _where_can_we_meet(team, top, on):
     if err := _missing(team):
         return err
-    everyone = Q.meet(db(), team)
+    everyone = Q.meet(db(), team, on=on)
     return {"countries_everyone_can_enter": [f"{r['name']} ({r['code']})" for r in everyone],
-            "count": len(everyone),
-            "closest": Q.meet_ranked(db(), team, top),
-            "blockers": [{"member": b["member"], "blocks": len(b["blocked"])} for b in Q.blockers(db(), team)]}
+            "count": len(everyone), "travel_date": on or Q.today(),
+            "closest": Q.meet_ranked(db(), team, top, on=on),
+            "blockers": [{"member": b["member"], "blocks": len(b["blocked"])} for b in Q.blockers(db(), team, on=on)]}
 
 
-def _plan_route(team, person, airport):
+def _plan_route(team, person, airport, on):
     if err := _missing(team, person):
         return err
     dest = list(db().execute("MATCH (:Airport {iata: $i})-[:IN]->(c:Country) RETURN c.code AS code",
                              {"i": airport.upper()}))
     if not dest:
         return {"error": f"unknown airport {airport!r}; use an IATA code"}
-    entry = Q.why(db(), team, person, dest[0]["code"])
-    pair = Q.route_pair(db(), team, person, airport.upper())
+    entry = Q.why(db(), team, person, dest[0]["code"], on=on)
+    pair = Q.route_pair(db(), team, person, airport.upper(), on=on)
     # `legal` judges the layovers only; entry to the destination itself is `can_enter_destination`
     out = {"can_enter_destination": entry["can_enter"], "destination_entry": entry,
            "legal": _no_coords(pair["legal"]), "fastest": _no_coords(pair["fastest"])}
     if pair["legal"]:
-        out["unchecked_layovers"] = Q.unchecked_layovers(db(), team, person, pair["legal"]["airports"][1:-1])
+        out["unchecked_layovers"] = Q.unchecked_layovers(db(), team, person, pair["legal"]["airports"][1:-1], on=on)
     if pair["fastest"] and pair["fastest"] != pair["legal"]:
-        out["refused_layovers"] = Q.blocked_layovers(db(), team, person, pair["fastest"]["airports"][1:-1])
+        out["refused_layovers"] = Q.blocked_layovers(db(), team, person, pair["fastest"]["airports"][1:-1], on=on)
     return out
 
 
-def _can_transit(team, person, airport):
+def _can_transit(team, person, airport, on):
     if err := _missing(team, person):
         return err
     if not list(db().execute("MATCH (a:Airport {iata: $i}) RETURN a.iata", {"i": airport.upper()})):
         return {"error": f"unknown airport {airport!r}; use an IATA code"}
-    refused = Q.blocked_layovers(db(), team, person, [airport.upper()])
+    refused = Q.blocked_layovers(db(), team, person, [airport.upper()], on=on)
     return {"airport": airport.upper(), "allowed": not refused, "refused_because": refused}
 
 
-def _best_visa_to_get(team, limit):
+def _best_visa_to_get(team, limit, on):
     if err := _missing(team):
         return [err]
-    return Q.unlock(db(), team, limit)
+    return Q.unlock(db(), team, limit, on=on)
 
 
-def _why_can_enter(team, person, country):
+def _why_can_enter(team, person, country, on):
     try:
-        return Q.why(db(), team, person, country.upper())
+        return Q.why(db(), team, person, country.upper(), on=on)
     except LookupError as e:
         return {"error": str(e)}
+
+
+def _find_place(text):
+    return Q.find_place(db(), text, 8)
+
+
+def _search_sources(text):
+    return Q.search_sources(db(), text, 10)
+
+
+def _what_if(team, person, document, airport, on):
+    if err := _missing(team, person):
+        return err
+    if document not in DOCUMENTS:
+        return {"error": f"unknown document {document!r}; use one of {DOCUMENTS}"}
+    w = Q.what_if(db(), team, person, document, airport and airport.upper(), on=on)
+    for k in ("route_before", "route_after"):
+        if k in w:
+            w[k] = {"legal": _no_coords(w[k]["legal"]), "fastest": _no_coords(w[k]["fastest"])}
+    return w
 
 
 @mcp.tool()
@@ -160,44 +190,68 @@ async def set_team(team: str, members: list[dict]) -> dict:
 
 
 @mcp.tool()
-async def where_can_we_meet(team: str, top: int = 10) -> dict:
+async def where_can_we_meet(team: str, top: int = 10, travel_date: str | None = None) -> dict:
     """Every country all members can enter without applying for a visa (own passport, passport rule, or a
     held document that unlocks it), the `top` closest of them by total distance from everyone's home
     airport, and which member's passport blocks the most otherwise-open countries."""
-    return await on_db(_where_can_we_meet, team, top)
+    return await on_db_dated(_where_can_we_meet, team, top, travel_date=travel_date)
 
 
 @mcp.tool()
-async def plan_route(team: str, person: str, airport: str) -> dict:
+async def plan_route(team: str, person: str, airport: str, travel_date: str | None = None) -> dict:
     """Fastest flight route (up to 2 stops) for one member whose layovers never need a visa they lack.
     `legal` covers the layovers only: check `can_enter_destination` (with `destination_entry`, the rule and
     its source) before telling the member the trip works. `unchecked_layovers` lists layovers of the legal
     route that no curated transit rule covers (airside transit assumed allowed there; say so).
     If the fastest route overall is not legal for them, it is returned too, with the refused layover,
     the rule, and its source."""
-    return await on_db(_plan_route, team, person, airport)
+    return await on_db_dated(_plan_route, team, person, airport, travel_date=travel_date)
 
 
 @mcp.tool()
-async def can_transit(team: str, person: str, airport: str) -> dict:
+async def can_transit(team: str, person: str, airport: str, travel_date: str | None = None) -> dict:
     """Whether a member may change planes airside at this airport (IATA code) without a visa they lack: an
     airport transit visa rule for their passport (minus held documents that exempt them), or a hub with no
     airside transit (US, Canada, ...) that they cannot enter. Returns each refusing rule with its sources, the
     refusal as a path through the graph (path_nodes, path_rels), and `fixes`: documents that would lift it."""
-    return await on_db(_can_transit, team, person, airport)
+    return await on_db_dated(_can_transit, team, person, airport, travel_date=travel_date)
 
 
 @mcp.tool()
-async def best_visa_to_get(team: str, limit: int = 5) -> list[dict]:
+async def best_visa_to_get(team: str, limit: int = 5, travel_date: str | None = None) -> list[dict]:
     """Which single visa or permit, given to which member, would add the most new meeting countries."""
-    return await on_db(_best_visa_to_get, team, limit)
+    out = await on_db_dated(_best_visa_to_get, team, limit, travel_date=travel_date)
+    return [out] if isinstance(out, dict) else out
 
 
 @mcp.tool()
-async def why_can_enter(team: str, person: str, country: str) -> dict:
+async def why_can_enter(team: str, person: str, country: str, travel_date: str | None = None) -> dict:
     """How (or whether) a member may enter a country: their passport rule and any held document that
-    unlocks it, with conditions, source URL and a verbatim quote."""
-    return await on_db(_why_can_enter, team, person, country)
+    unlocks it, with conditions, validity dates, source URL and a verbatim quote."""
+    return await on_db_dated(_why_can_enter, team, person, country, travel_date=travel_date)
+
+
+@mcp.tool()
+async def find_place(text: str) -> list[dict]:
+    """Airports (IATA) and countries (ISO code) whose name matches `text`, typos allowed ("marakesh" finds RAK).
+    Busiest airports first. Use it before any tool that takes an airport or country code."""
+    return await on_db(_find_place, text)
+
+
+@mcp.tool()
+async def search_sources(text: str) -> list[dict]:
+    """Curated rules whose cited official source says `text` (full-text search over the verbatim quotes), with
+    the country, documents, quote and URL. For questions like "which rules rely on a residence permit?"."""
+    return await on_db(_search_sources, text)
+
+
+@mcp.tool()
+async def what_if(team: str, person: str, document: str, airport: str | None = None,
+                  travel_date: str | None = None) -> dict:
+    """The team's options if `person` also held `document` (a name from list_documents): meeting countries before
+    and after, the ones it opens or closes, and with `airport` (IATA) that person's route before and after.
+    Computed in a database transaction that is rolled back, so nothing is saved; use set_team to keep it."""
+    return await on_db_dated(_what_if, team, person, document, airport, travel_date=travel_date)
 
 
 def main():
