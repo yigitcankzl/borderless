@@ -209,6 +209,7 @@ relate -d data/borderless.rl "MATCH p = (:Country {code:'MX'})-[:ENTRY]->(us:Cou
 ```bash
 relate serve -d :memory: --load data/borderless.rl --bolt 7687 --http 7474 --auth neo4j:borderless
 # Neo4j Browser (https://browser.neo4j.io): connect to bolt://localhost:7687 as neo4j / borderless
+#   (Chrome asks to allow local-network access the first time; allow it)
 # or the official driver: GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "borderless"))
 # or raw Cypher for an MCP client: relate serve -d :memory: --load data/borderless.rl --mcp stdio
 ```
