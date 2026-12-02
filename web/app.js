@@ -672,9 +672,10 @@ WHERE r.valid_from IS NOT NULL OR r.valid_until IS NOT NULL
 RETURN c.name AS country, collect(d.kind) AS documents, r.valid_from AS from, r.valid_until AS until,
        (r.valid_from IS NULL OR r.valid_from <= $on) AND (r.valid_until IS NULL OR $on <= r.valid_until) AS in_force
 ORDER BY until DESC, country`],
-  ["Full-text search: places by a misspelt name", `MATCH (n) SEARCH n IN (FULLTEXT INDEX places FOR 'marakesh~ tbilsi~' LIMIT 10) SCORE AS score
+  ["Full-text search: places by a misspelt name", `MATCH (n) SEARCH n IN (FULLTEXT INDEX places FOR 'marakesh~ tiblisi~' LIMIT 10) SCORE AS score
 OPTIONAL MATCH (n)-[:IN]->(c:Country)
-RETURN labels(n)[0] AS kind, coalesce(n.iata, n.code) AS code, n.name AS name, c.name AS country, score`],
+RETURN labels(n)[0] AS kind, coalesce(n.iata, n.code) AS code, n.name AS name, n.city AS city, c.name AS country, score
+ORDER BY score DESC`],
   ["Full-text search: which rules rest on a source that says…", `MATCH (r)-[c:CITES]->(s:Source) SEARCH c IN (FULLTEXT INDEX quotes FOR '"residence permit"' LIMIT 20)
 OPTIONAL MATCH (r)-[:INTO|AT]->(country:Country)
 RETURN DISTINCT labels(r)[0] AS rule, country.name AS country, c.quote AS quote, s.url AS source`],

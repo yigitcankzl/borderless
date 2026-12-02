@@ -128,6 +128,10 @@ def _plan_route(team, person, airport, on):
                              {"i": airport.upper()}))
     if not dest:
         return {"error": f"unknown airport {airport!r}; use an IATA code"}
+    home = list(db().execute("MATCH (:Team {name: $t})<-[:MEMBER_OF]-(:Person {name: $p})-[:LIVES_NEAR]->(a:Airport) "
+                             "RETURN a.iata AS iata", {"t": team, "p": person}))
+    if home and home[0]["iata"] == airport.upper():
+        return {"error": f"{airport.upper()} is {person}'s home airport; `airport` is the destination"}
     entry = Q.why(db(), team, person, dest[0]["code"], on=on)
     pair = Q.route_pair(db(), team, person, airport.upper(), on=on)
     # `legal` judges the layovers only; entry to the destination itself is `can_enter_destination`
@@ -199,7 +203,8 @@ async def where_can_we_meet(team: str, top: int = 10, travel_date: str | None = 
 
 @mcp.tool()
 async def plan_route(team: str, person: str, airport: str, travel_date: str | None = None) -> dict:
-    """Fastest flight route (up to 2 stops) for one member whose layovers never need a visa they lack.
+    """Fastest flight route (up to 2 stops) from a member's home airport (set in set_team) to `airport`, the
+    destination IATA code, whose layovers never need a visa they lack.
     `legal` covers the layovers only: check `can_enter_destination` (with `destination_entry`, the rule and
     its source) before telling the member the trip works. `unchecked_layovers` lists layovers of the legal
     route that no curated transit rule covers (airside transit assumed allowed there; say so).
