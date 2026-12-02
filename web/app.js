@@ -380,7 +380,7 @@ async function run() {
     cities = [...ranked.rows].sort((a, b) => a.stuck.length - b.stuck.length || a.minutes - b.minutes);
     drawCities();
     showList(cypherBox([ranked, all, block, ...routing]));
-    if (cities[0] !== first) pickCity(cities[0]);
+    if (cities[0] !== first) await pickCity(cities[0]);  // keep the button busy until the best place is drawn
     else showCap();
   } catch (e) {
     $("#p-meet").innerHTML = `<h3>${STEP[1]}Where you can meet</h3><p class="error">${esc(e.message)}</p>`;
